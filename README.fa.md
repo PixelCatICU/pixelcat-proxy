@@ -44,15 +44,20 @@ cd /opt/pixelcat/pixelcat-naiveproxy
 
 ## منو
 
+در بالای منو داشبورد وضعیت زنده نمایش داده می‌شود (سیستم، BBR، وضعیت هر دو سرویس و روزهای باقی‌مانده گواهی):
+
 | گزینه | عملکرد |
 | --- | --- |
-| 1 / 2 | نصب یا به‌روزرسانی NaiveProxy / Hysteria2 |
-| 3 / 4 | حذف NaiveProxy / Hysteria2 |
-| 5 | فعال‌کردن BBR |
-| 6 | کیفیت IP |
-| 7 | دسترسی سرویس‌های پخش |
-| 8 | شبکه و مسیر بازگشت |
-| 9 | لینک یک‌بارمصرف sing-box |
+| 1 | نصب / به‌روزرسانی هر دو پروتکل با یک کلیک (NaiveProxy + Hysteria2، پیشنهادی) |
+| 2 / 3 | نصب یا به‌روزرسانی جداگانه NaiveProxy / Hysteria2 |
+| 4 | خروجی پیکربندی کلاینت (JSON ترکیبی sing-box، لینک اشتراک و QR در ترمینال) |
+| 5 | لینک یک‌بارمصرف sing-box |
+| 6 | فعال‌کردن BBR |
+| 7 | کیفیت IP |
+| 8 | دسترسی سرویس‌های پخش |
+| 9 | شبکه و مسیر بازگشت |
+| 10 / 11 | حذف NaiveProxy / Hysteria2 |
+| 12 | حذف هر دو پروتکل |
 | 0 | خروج |
 
 ## نصب گره‌ها
@@ -60,8 +65,10 @@ cd /opt/pixelcat/pixelcat-naiveproxy
 رمز را تعاملی وارد کنید تا در تاریخچه shell یا آرگومان پردازش نماند.
 
 ```bash
+./deploy.sh --lang fa --install-all
 ./deploy.sh --lang fa --install
 ./deploy.sh --lang fa --install-hysteria2
+./deploy.sh --lang fa --export-config
 ```
 
 NaiveProxy به دامنه، نام کاربری، رمز و دامنه پوششی نیاز دارد؛ ایمیل اختیاری است. دامنه پوششی باید بدون پروتکل و متفاوت از دامنه پروکسی باشد.
@@ -91,7 +98,7 @@ Hysteria2 دامنه و رمز را در صورت وجود از `.env` مربو�
 
 ## دریافت یک‌بارمصرف
 
-در پوشه دارای `.env` / `.env.hysteria2` گزینه ۹ را انتخاب یا اجرا کنید:
+در پوشه دارای `.env` / `.env.hysteria2` گزینه ۵ را انتخاب یا اجرا کنید:
 
 ```bash
 cd /opt/pixelcat/pixelcat-naiveproxy
@@ -140,6 +147,7 @@ systemctl restart pixelcat-hysteria2
 ```bash
 ./deploy.sh --lang fa --uninstall
 ./deploy.sh --lang fa --uninstall-hysteria2
+./deploy.sh --lang fa --uninstall-all
 ```
 
 حذف NaiveProxy سرویس Caddy، گواهی و پوشش را نگه می‌دارد؛ `--purge` فایل محلی `.env` را حذف می‌کند. Hysteria2 تنظیمات و گواهی را نگه می‌دارد؛ `--purge` آن‌ها و `.env.hysteria2` را پاک می‌کند. سرویس دریافت را جداگانه متوقف کنید.
@@ -159,9 +167,9 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 تست‌ها هم‌زمانی، کلید اشتباه، انقضا، HEAD/GET، ادغام JSON و تغییر متن Caddy را بررسی می‌کنند؛ جای آزمایش systemd، گواهی و اتصال واقعی در لینوکس را نمی‌گیرند.
 
-ساخت پیش‌فرض: Caddy `v2.11.7`، xcaddy `v0.4.7` و forwardproxy `c096d6a00cb28e019cc1995b04bdc6a9311d8024`. متغیرها: `CADDY_VERSION`، `XCADDY_VERSION`، `CADDY_FORWARDPROXY_REF`. Release یا Actions دستی `Build PixelCat Caddy` آرشیو amd64/arm64 و فایل صحت‌سنجی می‌سازد.
+ساخت پیش‌فرض: Caddy `v2.11.9`، xcaddy `v0.4.7` و forwardproxy `e747854e78743dba85c039b38ed185fb11d93667`. متغیرها: `CADDY_VERSION`، `XCADDY_VERSION`، `CADDY_FORWARDPROXY_REF`. Release یا Actions دستی `Build PixelCat Caddy` آرشیو amd64/arm64 و فایل صحت‌سنجی می‌سازد.
 
-نسخهٔ پیش‌فرض Hysteria2 برابر `app/v2.13.0` است و با `HY2_VERSION` یا `HY2_RELEASE_BASE_URL` تغییر می‌کند. ساخت CI از Go `1.27.3` استفاده می‌کند؛ ساخت محلی حداقل Go 1.26 می‌خواهد و ابزار قدیمی را به‌روز می‌کند. نصب مجدد، Caddy و xcaddy ناسازگار با نسخهٔ انتخابی را به‌روز می‌کند؛ بستهٔ آمادهٔ قدیمی Caddy باعث ساخت از سورس می‌شود. گزینهٔ `--build-from-source` ساخت مجدد را اجباری می‌کند.
+نسخهٔ پیش‌فرض Hysteria2 برابر `app/v2.14.0` است و با `HY2_VERSION` یا `HY2_RELEASE_BASE_URL` تغییر می‌کند. ساخت CI از Go `1.27.4` استفاده می‌کند؛ ساخت محلی حداقل Go 1.26 می‌خواهد و ابزار قدیمی را به‌روز می‌کند. نصب مجدد، Caddy و xcaddy ناسازگار با نسخهٔ انتخابی را به‌روز می‌کند؛ بستهٔ آمادهٔ قدیمی Caddy باعث ساخت از سورس می‌شود. گزینهٔ `--build-from-source` ساخت مجدد را اجباری می‌کند.
 
 ## پیوندها
 

@@ -14,6 +14,7 @@ PASSWORD_FROM_ARG="false"
 ACTION="menu"
 LINK_TTL=600
 PURGE="false"
+DUAL_INSTALL_MODE="false"
 UI_LANG="${PIXELCAT_LANG:-zh}"
 UI_LANG_EXPLICIT="false"
 [ -n "${PIXELCAT_LANG:-}" ] && UI_LANG_EXPLICIT="true"
@@ -30,9 +31,9 @@ GO_BIN=""
 XCADDY_BIN="/usr/local/bin/xcaddy"
 RELEASE_BASE_URL="${RELEASE_BASE_URL:-https://github.com/PixelCatICU/pixelcat-proxy/releases/latest/download}"
 BUILD_FROM_SOURCE="false"
-CADDY_VERSION="${CADDY_VERSION:-v2.11.7}"
+CADDY_VERSION="${CADDY_VERSION:-v2.11.9}"
 XCADDY_VERSION="${XCADDY_VERSION:-v0.4.7}"
-CADDY_FORWARDPROXY_REF="${CADDY_FORWARDPROXY_REF:-c096d6a00cb28e019cc1995b04bdc6a9311d8024}"
+CADDY_FORWARDPROXY_REF="${CADDY_FORWARDPROXY_REF:-e747854e78743dba85c039b38ed185fb11d93667}"
 
 HY2_DOMAIN="${HY2_DOMAIN:-}"
 HY2_PASSWORD="${HY2_PASSWORD:-}"
@@ -51,7 +52,7 @@ HY2_DATA_DIR="/var/lib/pixelcat-hysteria2"
 HY2_BIN="/usr/local/bin/pixelcat-hysteria2"
 HY2_SERVICE_FILE="/etc/systemd/system/${HY2_SERVICE_NAME}.service"
 HY2_HOP_SERVICE_FILE="/etc/systemd/system/${HY2_HOP_SERVICE_NAME}.service"
-HY2_VERSION="${HY2_VERSION:-app/v2.13.0}"
+HY2_VERSION="${HY2_VERSION:-app/v2.14.0}"
 HY2_RELEASE_BASE_URL="${HY2_RELEASE_BASE_URL:-https://github.com/HyNetworks/hysteria/releases/download/$HY2_VERSION}"
 HY2_DEFAULT_HOP_RANGE="20000-50000"
 HY2_DEFAULT_MASQUERADE_URL="https://www.bing.com"
@@ -66,6 +67,12 @@ if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ -t 2 ]; }; then
   C_BLUE=$'\033[34m'
   C_MAGENTA=$'\033[35m'
   C_CYAN=$'\033[36m'
+  C_GRAY=$'\033[90m'
+  C_BGREEN=$'\033[92m'
+  C_BYELLOW=$'\033[93m'
+  C_BMAGENTA=$'\033[95m'
+  C_BCYAN=$'\033[96m'
+  C_BWHITE=$'\033[97m'
 else
   C_RESET=""
   C_BOLD=""
@@ -76,6 +83,12 @@ else
   C_BLUE=""
   C_MAGENTA=""
   C_CYAN=""
+  C_GRAY=""
+  C_BGREEN=""
+  C_BYELLOW=""
+  C_BMAGENTA=""
+  C_BCYAN=""
+  C_BWHITE=""
 fi
 
 color_prompt() {
@@ -97,6 +110,7 @@ fi
 
 msg() {
   local key="$1"
+  local arg="${2:-}"
   case "${UI_LANG}:${key}" in
     ru:menu_9) printf 'Одноразовая ссылка sing-box (10 минут)' ;;
     fa:menu_9) printf 'لینک یک‌بارمصرف sing-box (۱۰ دقیقه)' ;;
@@ -108,22 +122,76 @@ msg() {
     fa:blog_intro) printf 'راهنماهای کاربردی پراکسی، عیب‌یابی شبکه، نگهداری سرور و حریم خصوصی.' ;;
     *:blog_intro) printf '中文教程博客，整理代理、网络诊断、节点维护与隐私安全的实用经验。' ;;
     ru:website) printf 'Сайт' ;; fa:website) printf 'وب‌سایت' ;; *:website) printf '官网' ;;
-    ru:menu_1) printf 'Установить / обновить PixelCat NaiveProxy' ;; fa:menu_1) printf 'نصب / به‌روزرسانی PixelCat NaiveProxy' ;; *:menu_1) printf '安装 / 更新 PixelCat NaiveProxy' ;;
-    ru:menu_2) printf 'Установить / обновить PixelCat Hysteria2' ;; fa:menu_2) printf 'نصب / به‌روزرسانی PixelCat Hysteria2' ;; *:menu_2) printf '安装 / 更新 PixelCat Hysteria2' ;;
-    ru:menu_3) printf 'Удалить PixelCat NaiveProxy' ;; fa:menu_3) printf 'حذف PixelCat NaiveProxy' ;; *:menu_3) printf '卸载 PixelCat NaiveProxy' ;;
-    ru:menu_4) printf 'Удалить PixelCat Hysteria2' ;; fa:menu_4) printf 'حذف PixelCat Hysteria2' ;; *:menu_4) printf '卸载 PixelCat Hysteria2' ;;
+    ru:cat_deploy) printf 'Быстрая установка и развёртывание' ;; fa:cat_deploy) printf 'نصب و راه‌اندازی سریع' ;; *:cat_deploy) printf '部署与安装' ;;
+    ru:cat_export) printf 'Конфигурация и выдача' ;; fa:cat_export) printf 'خروجی و اشتراک‌گذاری' ;; *:cat_export) printf '配置导出与分享' ;;
+    ru:cat_diag) printf 'Оптимизация и диагностика' ;; fa:cat_diag) printf 'بهینه‌سازی و عیب‌یابی' ;; *:cat_diag) printf '系统优化与节点诊断' ;;
+    ru:cat_maint) printf 'Удаление и очистка' ;; fa:cat_maint) printf 'حذف و پاک‌سازی' ;; *:cat_maint) printf '卸载与清理' ;;
+    ru:menu_dual_install) printf 'Установить / обновить оба протокола (NaiveProxy + Hysteria2)' ;;
+    fa:menu_dual_install) printf 'نصب / به‌روزرسانی هر دو پروتکل (NaiveProxy + Hysteria2)' ;;
+    *:menu_dual_install) printf '一键安装 / 更新双协议 (NaiveProxy + Hysteria2)' ;;
+    ru:menu_recommended) printf 'Рекомендуется' ;; fa:menu_recommended) printf 'پیشنهادی' ;; *:menu_recommended) printf '推荐' ;;
+    ru:menu_1) printf 'Установить / обновить только NaiveProxy' ;; fa:menu_1) printf 'نصب / به‌روزرسانی فقط NaiveProxy' ;; *:menu_1) printf '单独安装 / 更新 NaiveProxy' ;;
+    ru:menu_2) printf 'Установить / обновить только Hysteria2' ;; fa:menu_2) printf 'نصب / به‌روزرسانی فقط Hysteria2' ;; *:menu_2) printf '单独安装 / 更新 Hysteria2' ;;
+    ru:menu_export) printf 'Экспорт конфигурации клиента / ссылок / QR-кода' ;;
+    fa:menu_export) printf 'خروجی پیکربندی کلاینت / لینک اشتراک / QR' ;;
+    *:menu_export) printf '导出客户端配置 / 分享链接 / 二维码' ;;
+    ru:menu_3) printf 'Удалить NaiveProxy' ;; fa:menu_3) printf 'حذف NaiveProxy' ;; *:menu_3) printf '卸载 NaiveProxy' ;;
+    ru:menu_4) printf 'Удалить Hysteria2' ;; fa:menu_4) printf 'حذف Hysteria2' ;; *:menu_4) printf '卸载 Hysteria2' ;;
+    ru:menu_dual_uninstall) printf 'Удалить оба протокола (NaiveProxy + Hysteria2)' ;;
+    fa:menu_dual_uninstall) printf 'حذف هر دو پروتکل (NaiveProxy + Hysteria2)' ;;
+    *:menu_dual_uninstall) printf '一键卸载双协议 (NaiveProxy + Hysteria2)' ;;
     ru:menu_5) printf 'Включить BBR' ;; fa:menu_5) printf 'فعال‌کردن BBR' ;; *:menu_5) printf '一键开启 BBR' ;;
     ru:menu_6) printf 'Проверка качества IP' ;; fa:menu_6) printf 'بررسی کیفیت IP' ;; *:menu_6) printf 'IP 质量检测' ;;
     ru:menu_7) printf 'Проверка разблокировки стриминга' ;; fa:menu_7) printf 'بررسی دسترسی سرویس‌های پخش' ;; *:menu_7) printf '流媒体解锁检测' ;;
     ru:menu_8) printf 'Качество сети / обратный маршрут' ;; fa:menu_8) printf 'کیفیت شبکه / مسیر بازگشت' ;; *:menu_8) printf '网络质量 / 回程检测' ;;
     ru:menu_0) printf 'Выход' ;; fa:menu_0) printf 'خروج' ;; *:menu_0) printf '退出' ;;
-    ru:choose_option) printf 'Выберите пункт [1-8/0]: ' ;; fa:choose_option) printf 'یک گزینه انتخاب کنید [1-8/0]: ' ;; *:choose_option) printf '请输入选项 [1-8/0]: ' ;;
+    ru:choose_option) printf 'Выберите пункт [0-12]: ' ;; fa:choose_option) printf 'یک گزینه انتخاب کنید [0-12]: ' ;; *:choose_option) printf '请输入选项 [0-12]: ' ;;
     ru:choose_language) printf 'Выберите язык / Select language / انتخاب زبان' ;; fa:choose_language) printf 'انتخاب زبان / Select language / Выберите язык' ;; *:choose_language) printf '请选择语言 / Select language / Выберите язык' ;;
     ru:invalid_option) printf 'Неверный пункт.' ;; fa:invalid_option) printf 'گزینه نامعتبر است.' ;; *:invalid_option) printf '无效选项。' ;;
     ru:exited) printf 'Выход выполнен.' ;; fa:exited) printf 'خارج شد.' ;; *:exited) printf '已退出。' ;;
     ru:cancelled) printf 'Отменено.' ;; fa:cancelled) printf 'لغو شد.' ;; *:cancelled) printf '已取消。' ;;
     ru:confirm_purge_naive) printf 'Также удалить конфигурацию и сертификаты? [y/N]: ' ;; fa:confirm_purge_naive) printf 'پیکربندی و گواهی‌ها نیز حذف شوند؟ [y/N]: ' ;; *:confirm_purge_naive) printf '是否同时删除配置和证书数据?[y/N]: ' ;;
     ru:confirm_purge_hy2) printf 'Также удалить конфигурацию и сертификаты Hysteria2? [y/N]: ' ;; fa:confirm_purge_hy2) printf 'پیکربندی و گواهی‌های Hysteria2 نیز حذف شوند؟ [y/N]: ' ;; *:confirm_purge_hy2) printf '是否同时删除 Hysteria2 配置和证书数据?[y/N]: ' ;;
+    ru:confirm_purge_all) printf 'Также удалить конфигурации, сертификаты и .env обоих протоколов? [y/N]: ' ;; fa:confirm_purge_all) printf 'پیکربندی، گواهی‌ها و فایل‌های .env هر دو پروتکل نیز حذف شوند؟ [y/N]: ' ;; *:confirm_purge_all) printf '是否同时删除双协议的配置、证书和 .env 文件?[y/N]: ' ;;
+    ru:confirm_uninstall_all) printf 'Подтвердить удаление обоих протоколов (NaiveProxy + Hysteria2)? [y/N]: ' ;; fa:confirm_uninstall_all) printf 'آیا حذف هر دو پروتکل (NaiveProxy + Hysteria2) را تأیید می‌کنید؟ [y/N]: ' ;; *:confirm_uninstall_all) printf '确认一键卸载双协议 (NaiveProxy + Hysteria2)?[y/N]: ' ;;
+    ru:dashboard_title) printf 'Состояние узла' ;; fa:dashboard_title) printf 'وضعیت لحظه‌ای سرویس‌ها' ;; *:dashboard_title) printf '实时状态仪表盘' ;;
+    ru:status_running) printf 'Работает' ;; fa:status_running) printf 'فعال' ;; *:status_running) printf '运行中' ;;
+    ru:status_stopped) printf 'Остановлен' ;; fa:status_stopped) printf 'متوقف' ;; *:status_stopped) printf '已停止' ;;
+    ru:status_not_installed) printf 'Не установлен' ;; fa:status_not_installed) printf 'نصب نشده' ;; *:status_not_installed) printf '未安装' ;;
+    ru:status_bbr_on) printf 'BBR вкл' ;; fa:status_bbr_on) printf 'BBR روشن' ;; *:status_bbr_on) printf 'BBR 已开启' ;;
+    ru:status_bbr_off) printf 'BBR выкл' ;; fa:status_bbr_off) printf 'BBR خاموش' ;; *:status_bbr_off) printf 'BBR 未开启' ;;
+    ru:label_system) printf 'Система' ;; fa:label_system) printf 'سیستم' ;; *:label_system) printf '系统环境' ;;
+    ru:label_cert) printf 'TLS-сертификат' ;; fa:label_cert) printf 'گواهی TLS' ;; *:label_cert) printf 'TLS 证书' ;;
+    ru:label_days_left) printf 'осталось %s дн.' "$arg" ;; fa:label_days_left) printf '%s روز باقی‌مانده' "$arg" ;; *:label_days_left) printf '剩余 %s 天' "$arg" ;;
+    ru:step_1_config) printf 'Настройка параметров обоих протоколов' ;; fa:step_1_config) printf 'پیکربندی پارامترهای هر دو پروتکل' ;; *:step_1_config) printf '统一收集双协议配置参数' ;;
+    ru:step_2_naive) printf 'Установка и запуск NaiveProxy (Caddy)' ;; fa:step_2_naive) printf 'نصب و راه‌اندازی NaiveProxy (Caddy)' ;; *:step_2_naive) printf '安装并启动 NaiveProxy (Caddy)' ;;
+    ru:step_3_cert) printf 'Подготовка / повторное использование сертификата TLS' ;; fa:step_3_cert) printf 'آماده‌سازی / استفاده مجدد از گواهی TLS' ;; *:step_3_cert) printf '签发或复用同域名 TLS 证书' ;;
+    ru:step_4_hy2) printf 'Установка и запуск Hysteria2' ;; fa:step_4_hy2) printf 'نصب و راه‌اندازی Hysteria2' ;; *:step_4_hy2) printf '安装并启动 Hysteria2' ;;
+    ru:step_5_summary) printf 'Сводка развёртывания и экспорт конфигурации' ;; fa:step_5_summary) printf 'خلاصه استقرار و خروجی پیکربندی' ;; *:step_5_summary) printf '输出双协议部署汇总与客户端配置' ;;
+    ru:install_all_done) printf 'Два протокола (NaiveProxy + Hysteria2) успешно развёрнуты.' ;;
+    fa:install_all_done) printf 'هر دو پروتکل (NaiveProxy + Hysteria2) با موفقیت مستقر شدند.' ;;
+    *:install_all_done) printf '双协议 (NaiveProxy + Hysteria2) 一键部署完成。' ;;
+    ru:dual_uninstall_done) printf 'Удаление обоих протоколов завершено.' ;;
+    fa:dual_uninstall_done) printf 'حذف هر دو پروتکل کامل شد.' ;;
+    *:dual_uninstall_done) printf '双协议卸载完成。' ;;
+    ru:export_title) printf 'Экспорт конфигурации клиента и ссылок' ;;
+    fa:export_title) printf 'خروجی پیکربندی کلاینت و لینک اشتراک' ;;
+    *:export_title) printf '客户端配置与分享链接导出' ;;
+    ru:export_no_config) printf 'Не найдены .env или .env.hysteria2. Сначала установите хотя бы один протокол.' ;;
+    fa:export_no_config) printf 'فایل .env یا .env.hysteria2 پیدا نشد. ابتدا حداقل یک پروتکل نصب کنید.' ;;
+    *:export_no_config) printf '未检测到 .env 或 .env.hysteria2，请先安装至少一个协议。' ;;
+    ru:export_uris_title) printf 'Ссылки для импорта (содержат пароль — не публикуйте)' ;;
+    fa:export_uris_title) printf 'لینک‌های اشتراک (دارای گذرواژه — منتشر نکنید)' ;;
+    *:export_uris_title) printf '分享链接（含明文密码，请勿公开截图或转发）' ;;
+    ru:export_qr_prompt) printf 'Показать QR-код в терминале (содержит пароль)? [y/N]: ' ;;
+    fa:export_qr_prompt) printf 'نمایش کد QR در ترمینال (شامل گذرواژه)؟ [y/N]: ' ;;
+    *:export_qr_prompt) printf '是否在终端显示分享二维码（含密码，注意防窥）?[y/N]: ' ;;
+    ru:export_qr_hint) printf 'Установите qrencode для отображения QR-кода в терминале (apt/dnf install qrencode).' ;;
+    fa:export_qr_hint) printf 'برای نمایش کد QR در ترمینال بسته qrencode را نصب کنید (apt/dnf install qrencode).' ;;
+    *:export_qr_hint) printf '提示: 安装 qrencode 后可在终端直接显示二维码 (apt/dnf install qrencode)。' ;;
+    ru:export_saved_hint) printf 'Сохраните JSON ниже в config.json для импорта в sing-box.' ;;
+    fa:export_saved_hint) printf 'JSON زیر را در config.json ذخیره و در sing-box وارد کنید.' ;;
+    *:export_saved_hint) printf '将下方完整 JSON 保存为 config.json 即可导入 sing-box 使用。' ;;
     ru:prompt_domain) printf 'Домен прокси, например proxy.example.com' ;; fa:prompt_domain) printf 'دامنه پراکسی، مانند proxy.example.com' ;; *:prompt_domain) printf '请输入代理域名，例如 proxy.example.com' ;;
     ru:prompt_username) printf 'Имя пользователя прокси' ;; fa:prompt_username) printf 'نام کاربری پراکسی' ;; *:prompt_username) printf '请输入代理用户名' ;;
     ru:prompt_password) printf 'Пароль прокси' ;; fa:prompt_password) printf 'گذرواژه پراکسی' ;; *:prompt_password) printf '请输入代理密码' ;;
@@ -234,6 +302,12 @@ localize_runtime() {
     fa:正在移除\ NaiveProxy\ 转发配置...) printf 'در حال حذف پیکربندی NaiveProxy...' ;;
     ru:正在停止并删除\ Hysteria2\ systemd\ 服务...) printf 'Остановка и удаление службы Hysteria2 systemd...' ;;
     fa:正在停止并删除\ Hysteria2\ systemd\ 服务...) printf 'در حال توقف و حذف سرویس systemd مربوط به Hysteria2...' ;;
+    ru:已生成双协议配置,按要求未启动服务。) printf 'Конфигурации обоих протоколов созданы; службы не запущены по запросу.' ;;
+    fa:已生成双协议配置,按要求未启动服务。) printf 'پیکربندی هر دو پروتکل ساخته شد؛ طبق درخواست سرویس‌ها اجرا نشدند.' ;;
+    ru:检测到\ .env\ 或\ .env.hysteria2\ 已存在,是否覆盖?[y/N]:*) printf 'Найдены существующие .env / .env.hysteria2. Перезаписать? [y/N]: ' ;;
+    fa:检测到\ .env\ 或\ .env.hysteria2\ 已存在,是否覆盖?[y/N]:*) printf 'فایل‌های .env یا .env.hysteria2 از قبل وجود دارند. بازنویسی شوند؟ [y/N]: ' ;;
+    ru:Hysteria2\ 将默认沿用\ NaiveProxy\ 域名、密码与伪装站点。) printf 'Hysteria2 по умолчанию использует домен, пароль и сайт маскировки NaiveProxy.' ;;
+    fa:Hysteria2\ 将默认沿用\ NaiveProxy\ 域名、密码与伪装站点。) printf 'Hysteria2 به‌طور پیش‌فرض دامنه، گذرواژه و سایت پوششی NaiveProxy را استفاده می‌کند.' ;;
     *) printf '%s' "$text" ;;
   esac
 }
@@ -243,15 +317,186 @@ info() {
 }
 
 success() {
-  printf '%b%s%b\n' "$C_GREEN" "$(localize_runtime "$1")" "$C_RESET"
+  printf '%b%s%b\n' "$C_BGREEN" "$(localize_runtime "$1")" "$C_RESET"
 }
 
 warn() {
-  printf '%b%s%b\n' "$C_YELLOW" "$(localize_runtime "$1")" "$C_RESET" >&2
+  printf '%b%s%b\n' "$C_BYELLOW" "$(localize_runtime "$1")" "$C_RESET" >&2
 }
 
 error() {
   printf '%b%s%b\n' "$C_RED" "$(localize_runtime "$1")" "$C_RESET" >&2
+}
+
+ui_divider() {
+  printf '%b────────────────────────────────────────────────────────────%b\n' "$C_GRAY" "$C_RESET"
+}
+
+ui_step_progress() {
+  local current="$1" total="$2" title="$3"
+  local width=20 filled empty pct bar="" i
+  pct=$((current * 100 / total))
+  filled=$((current * width / total))
+  empty=$((width - filled))
+  for ((i = 0; i < filled; i++)); do bar="${bar}█"; done
+  for ((i = 0; i < empty; i++)); do bar="${bar}░"; done
+  printf '\n%b╭─ [%d/%d] %b%s%b %3d%% %b│ %b%s%b\n' \
+    "$C_BCYAN" "$current" "$total" \
+    "$C_BGREEN" "$bar" "$C_BCYAN" "$pct" \
+    "$C_GRAY" "$C_BWHITE" "$title" "$C_RESET"
+}
+
+get_service_state() {
+  local svc="$1" unit_file="$2"
+  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$svc" 2>/dev/null; then
+    printf 'active'
+  elif [ -f "$unit_file" ]; then
+    printf 'inactive'
+  else
+    printf 'not-installed'
+  fi
+}
+
+ui_badge_status() {
+  case "$1" in
+    active)
+      printf '%b● %s%b' "$C_BGREEN" "$(msg status_running)" "$C_RESET"
+      ;;
+    inactive)
+      printf '%b○ %s%b' "$C_BYELLOW" "$(msg status_stopped)" "$C_RESET"
+      ;;
+    *)
+      printf '%b· %s%b' "$C_GRAY" "$(msg status_not_installed)" "$C_RESET"
+      ;;
+  esac
+}
+
+get_bbr_state() {
+  local cc=""
+  if [ -r /proc/sys/net/ipv4/tcp_congestion_control ]; then
+    cc="$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null || true)"
+  elif command -v sysctl >/dev/null 2>&1; then
+    cc="$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || true)"
+  fi
+  if [ "$cc" = "bbr" ]; then
+    printf 'on'
+  else
+    printf 'off'
+  fi
+}
+
+get_installed_caddy_version() {
+  if [ -x "$CADDY_BIN" ]; then
+    "$CADDY_BIN" version 2>/dev/null | awk '{print $1}' || true
+  fi
+}
+
+get_installed_hy2_version() {
+  if [ -x "$HY2_BIN" ]; then
+    "$HY2_BIN" version 2>/dev/null | awk '/^Version:/ {print $2; exit}' || true
+  fi
+}
+
+get_cert_days_left() {
+  local domain="$1" cert="" enddate="" end_ts now_ts
+  [ -n "$domain" ] || return 1
+  command -v openssl >/dev/null 2>&1 || return 1
+  # Avoid sudo prompts when rendering dashboard as non-root.
+  if [ -r "$DATA_DIR/caddy/certificates" ]; then
+    cert="$(find "$DATA_DIR/caddy/certificates" -path "*/$domain/${domain}.crt" -type f -print -quit 2>/dev/null || true)"
+  fi
+  if [ -z "$cert" ] && [ -r "$HY2_DATA_DIR/acme" ]; then
+    cert="$(find "$HY2_DATA_DIR/acme" -name "*.crt" -type f -print -quit 2>/dev/null || true)"
+  fi
+  [ -n "$cert" ] && [ -r "$cert" ] || return 1
+  enddate="$(openssl x509 -enddate -noout -in "$cert" 2>/dev/null | sed 's/^notAfter=//' || true)"
+  [ -n "$enddate" ] || return 1
+  end_ts="$(date -d "$enddate" +%s 2>/dev/null || true)"
+  now_ts="$(date +%s)"
+  if [ -n "$end_ts" ]; then
+    printf '%s' "$(((end_ts - now_ts) / 86400))"
+    return 0
+  fi
+  return 1
+}
+
+render_status_dashboard() {
+  local os_name arch bbr_state bbr_badge
+  local naive_state hy2_state naive_ver hy2_ver
+  local d_domain d_port h_domain h_port h_hop cert_domain cert_days
+
+  os_name="$(uname -s)"
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    os_name="$(. /etc/os-release 2>/dev/null && printf '%s' "${PRETTY_NAME:-$(uname -s)}")"
+  fi
+  arch="$(uname -m)"
+  bbr_state="$(get_bbr_state)"
+  if [ "$bbr_state" = "on" ]; then
+    bbr_badge="${C_BGREEN}● $(msg status_bbr_on)${C_RESET}"
+  else
+    bbr_badge="${C_BYELLOW}○ $(msg status_bbr_off)${C_RESET}"
+  fi
+
+  naive_state="$(get_service_state "$SERVICE_NAME" "$SERVICE_FILE")"
+  hy2_state="$(get_service_state "$HY2_SERVICE_NAME" "$HY2_SERVICE_FILE")"
+  naive_ver="$(get_installed_caddy_version)"
+  hy2_ver="$(get_installed_hy2_version)"
+
+  d_domain=""
+  d_port=""
+  if [ -f ".env" ]; then
+    d_domain="$(load_env_value ".env" DOMAIN 2>/dev/null || true)"
+    d_port="$(load_env_value ".env" HTTPS_PORT 2>/dev/null || true)"
+  fi
+  h_domain=""
+  h_port=""
+  h_hop=""
+  if [ -f ".env.hysteria2" ]; then
+    h_domain="$(load_env_value ".env.hysteria2" HY2_DOMAIN 2>/dev/null || true)"
+    h_port="$(load_env_value ".env.hysteria2" HY2_PORT 2>/dev/null || true)"
+    h_hop="$(load_env_value ".env.hysteria2" HY2_HOP_RANGE 2>/dev/null || true)"
+  fi
+
+  printf '%b╭─ %b%s%b ──────────────────────────────────────────────╮%b\n' \
+    "$C_CYAN" "$C_BWHITE" "$(msg dashboard_title)" "$C_CYAN" "$C_RESET"
+  printf '%b│%b %-12s %b%s (%s)%b  %s\n' \
+    "$C_CYAN" "$C_RESET" "$(msg label_system):" "$C_BWHITE" "$os_name" "$arch" "$C_RESET" "$bbr_badge"
+  printf '%b│%b %-12s %s' "$C_CYAN" "$C_RESET" "NaiveProxy:" "$(ui_badge_status "$naive_state")"
+  if [ -n "$d_domain" ]; then
+    printf '  %b%s:%s%b' "$C_BCYAN" "$d_domain" "${d_port:-443}" "$C_RESET"
+  fi
+  if [ -n "$naive_ver" ]; then
+    printf '  %b(%s)%b' "$C_GRAY" "$naive_ver" "$C_RESET"
+  else
+    printf '  %b(target %s)%b' "$C_GRAY" "$CADDY_VERSION" "$C_RESET"
+  fi
+  printf '\n'
+
+  printf '%b│%b %-12s %s' "$C_CYAN" "$C_RESET" "Hysteria2:" "$(ui_badge_status "$hy2_state")"
+  if [ -n "$h_domain" ]; then
+    printf '  %b%s:%s/udp%b' "$C_BCYAN" "$h_domain" "${h_port:-443}" "$C_RESET"
+    if [ -n "$h_hop" ]; then
+      printf ' %b[hop:%s]%b' "$C_GRAY" "$h_hop" "$C_RESET"
+    fi
+  fi
+  if [ -n "$hy2_ver" ]; then
+    printf '  %b(%s)%b' "$C_GRAY" "$hy2_ver" "$C_RESET"
+  else
+    printf '  %b(target %s)%b' "$C_GRAY" "$HY2_VERSION" "$C_RESET"
+  fi
+  printf '\n'
+
+  cert_domain="${d_domain:-$h_domain}"
+  if cert_days="$(get_cert_days_left "$cert_domain")"; then
+    local cert_color="$C_BGREEN"
+    if [ "$cert_days" -lt 15 ]; then
+      cert_color="$C_BYELLOW"
+    fi
+    printf '%b│%b %-12s %b%s (%s)%b\n' \
+      "$C_CYAN" "$C_RESET" "$(msg label_cert):" "$cert_color" "$cert_domain" "$(msg label_days_left "$cert_days")" "$C_RESET"
+  fi
+  printf '%b╰────────────────────────────────────────────────────────────╯%b\n' "$C_CYAN" "$C_RESET"
 }
 
 big_title() {
@@ -269,10 +514,10 @@ TITLE
 
 section_title() {
   local title="$1"
-  printf '%b\n' "${C_BOLD}${C_MAGENTA}"
-  printf '╔════════════════════════════════════════════════════════════╗\n'
-  printf '  %s\n' "$title"
-  printf '╚════════════════════════════════════════════════════════════╝\n'
+  printf '%b\n' "${C_BOLD}${C_BCYAN}"
+  printf '╭────────────────────────────────────────────────────────────╮\n'
+  printf '│  %s\n' "$title"
+  printf '╰────────────────────────────────────────────────────────────╯\n'
   printf '%b' "$C_RESET"
 }
 
@@ -285,10 +530,13 @@ usage() {
 Использование:
   ./deploy.sh                          показать интерактивное меню
   ./deploy.sh --lang ru                выбрать язык: zh, ru или fa
-  ./deploy.sh --install                установить / обновить NaiveProxy
-  ./deploy.sh --install-hysteria2      установить / обновить Hysteria2
+  ./deploy.sh --install-all            установить / обновить NaiveProxy + Hysteria2
+  ./deploy.sh --install                установить / обновить только NaiveProxy
+  ./deploy.sh --install-hysteria2      установить / обновить только Hysteria2
+  ./deploy.sh --export-config          экспортировать конфиг sing-box, ссылки и QR
   ./deploy.sh --uninstall              удалить NaiveProxy
   ./deploy.sh --uninstall-hysteria2    удалить Hysteria2
+  ./deploy.sh --uninstall-all          удалить оба протокола
   ./deploy.sh --bbr                    включить BBR
   ./deploy.sh --ip-quality             проверить качество IP
   ./deploy.sh --unlock-check           проверить стриминговые сервисы
@@ -329,10 +577,13 @@ USAGE
 روش استفاده:
   ./deploy.sh                          نمایش منوی تعاملی
   ./deploy.sh --lang fa                انتخاب زبان: zh، ru یا fa
-  ./deploy.sh --install                نصب / به‌روزرسانی NaiveProxy
-  ./deploy.sh --install-hysteria2      نصب / به‌روزرسانی Hysteria2
+  ./deploy.sh --install-all            نصب / به‌روزرسانی هر دو پروتکل (NaiveProxy + Hysteria2)
+  ./deploy.sh --install                نصب / به‌روزرسانی فقط NaiveProxy
+  ./deploy.sh --install-hysteria2      نصب / به‌روزرسانی فقط Hysteria2
+  ./deploy.sh --export-config          خروجی پیکربندی sing-box، لینک‌ها و QR
   ./deploy.sh --uninstall              حذف NaiveProxy
   ./deploy.sh --uninstall-hysteria2    حذف Hysteria2
+  ./deploy.sh --uninstall-all          حذف هر دو پروتکل
   ./deploy.sh --bbr                    فعال‌کردن BBR
   ./deploy.sh --ip-quality             بررسی کیفیت IP
   ./deploy.sh --unlock-check           بررسی سرویس‌های پخش
@@ -373,10 +624,13 @@ PixelCat 一键脚本(NaiveProxy + Hysteria2)
 用法:
   ./deploy.sh                          显示交互菜单
   ./deploy.sh --lang zh                选择界面语言：zh、ru 或 fa
-  ./deploy.sh --install                安装或更新 PixelCat NaiveProxy
-  ./deploy.sh --install-hysteria2      安装或更新 PixelCat Hysteria2
+  ./deploy.sh --install-all            一键安装或更新双协议 (NaiveProxy + Hysteria2)
+  ./deploy.sh --install                单独安装或更新 PixelCat NaiveProxy
+  ./deploy.sh --install-hysteria2      单独安装或更新 PixelCat Hysteria2
+  ./deploy.sh --export-config          导出客户端配置、分享链接与终端二维码
   ./deploy.sh --uninstall              卸载 PixelCat NaiveProxy
   ./deploy.sh --uninstall-hysteria2    卸载 PixelCat Hysteria2
+  ./deploy.sh --uninstall-all          一键卸载双协议 (NaiveProxy + Hysteria2)
   ./deploy.sh --bbr                    一键开启 BBR
   ./deploy.sh --ip-quality             运行 IP 质量检测
   ./deploy.sh --unlock-check           运行流媒体解锁检测
@@ -451,6 +705,10 @@ while [ "$#" -gt 0 ]; do
       export PIXELCAT_LANG="$UI_LANG"
       shift 2
       ;;
+    --install-all)
+      ACTION="install-all"
+      shift
+      ;;
     --install)
       ACTION="install"
       shift
@@ -465,6 +723,14 @@ while [ "$#" -gt 0 ]; do
       ;;
     --uninstall-hysteria2)
       ACTION="uninstall-hysteria2"
+      shift
+      ;;
+    --uninstall-all)
+      ACTION="uninstall-all"
+      shift
+      ;;
+    --export-config)
+      ACTION="export-config"
       shift
       ;;
     --purge)
@@ -589,8 +855,8 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-if [ "$PURGE" = "true" ] && [ "$ACTION" != "uninstall" ] && [ "$ACTION" != "uninstall-hysteria2" ]; then
-  error "--purge 只能和 --uninstall / --uninstall-hysteria2 一起使用。"
+if [ "$PURGE" = "true" ] && [ "$ACTION" != "uninstall" ] && [ "$ACTION" != "uninstall-hysteria2" ] && [ "$ACTION" != "uninstall-all" ]; then
+  error "--purge 只能和 --uninstall / --uninstall-hysteria2 / --uninstall-all 一起使用。"
   exit 1
 fi
 
@@ -691,6 +957,76 @@ load_naive_env_defaults() {
       printf -v "$key" '%s' "$value"
     fi
   done
+}
+
+load_hy2_env_defaults() {
+  local key value
+  [ -f ".env.hysteria2" ] || return 0
+
+  for key in HY2_DOMAIN HY2_PASSWORD HY2_PORT HY2_HOP_IFACE HY2_UP_MBPS HY2_DOWN_MBPS HY2_MASQUERADE_URL; do
+    value="$(load_env_value ".env.hysteria2" "$key")"
+    if [ -n "$value" ] && [ -z "$(eval "printf '%s' \"\${$key}\"")" ]; then
+      printf -v "$key" '%s' "$value"
+    fi
+  done
+
+  if [ "$HY2_HOP_RANGE" = "__UNSET__" ] && grep -Eq '^HY2_HOP_RANGE=' .env.hysteria2; then
+    value="$(load_env_value ".env.hysteria2" "HY2_HOP_RANGE")"
+    if [ -n "$value" ]; then
+      HY2_HOP_RANGE="$value"
+    else
+      HY2_HOP_RANGE="off"
+    fi
+  fi
+}
+
+url_encode() {
+  local input="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""), end="")' "$input"
+  else
+    LC_ALL=C awk -v str="$input" '
+      BEGIN {
+        for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i
+        len = length(str)
+        for (i = 1; i <= len; i++) {
+          c = substr(str, i, 1)
+          if (c ~ /[A-Za-z0-9._~-]/) printf "%s", c
+          else printf "%%%02X", ord[c]
+        }
+      }
+    '
+  fi
+}
+
+build_naive_uri() {
+  local enc_user enc_pass port="${HTTPS_PORT:-443}"
+  enc_user="$(url_encode "$USERNAME")"
+  enc_pass="$(url_encode "$PASSWORD")"
+  printf 'naive+https://%s:%s@%s:%s?padding=true#PixelCat-NaiveProxy' \
+    "$enc_user" "$enc_pass" "$DOMAIN" "$port"
+}
+
+build_hy2_uri() {
+  local enc_pass port="${HY2_PORT:-443}" hop="${HY2_HOP_RANGE:-}"
+  enc_pass="$(url_encode "$HY2_PASSWORD")"
+  if [ "$hop" = "__UNSET__" ] || [ "$hop" = "off" ] || [ "$hop" = "OFF" ]; then
+    hop=""
+  fi
+  if [ -n "$hop" ]; then
+    printf 'hysteria2://%s@%s:%s/?sni=%s&mport=%s#PixelCat-Hysteria2' \
+      "$enc_pass" "$HY2_DOMAIN" "$port" "$HY2_DOMAIN" "$hop"
+  else
+    printf 'hysteria2://%s@%s:%s/?sni=%s#PixelCat-Hysteria2' \
+      "$enc_pass" "$HY2_DOMAIN" "$port" "$HY2_DOMAIN"
+  fi
+}
+
+render_qr_code() {
+  local uri="$1"
+  if command -v qrencode >/dev/null 2>&1; then
+    qrencode -t ANSIUTF8 -m 2 "$uri"
+  fi
 }
 
 json_escape() {
@@ -1434,6 +1770,9 @@ install_stack() {
 
   if [ "$SKIP_START" = "true" ]; then
     success "已生成配置,按要求未启动服务。"
+    if [ "$DUAL_INSTALL_MODE" = "true" ]; then
+      return 0
+    fi
     exit 0
   fi
 
@@ -1443,7 +1782,9 @@ install_stack() {
   success "部署完成。"
   info "NaiveProxy 服务状态: systemctl status $SERVICE_NAME --no-pager"
   info "代理地址: https://$USERNAME:******@$DOMAIN"
-  print_sing_box_config
+  if [ "$DUAL_INSTALL_MODE" != "true" ]; then
+    print_sing_box_config
+  fi
   info "查看日志: journalctl -u $SERVICE_NAME -f"
 }
 
@@ -2222,6 +2563,9 @@ install_hysteria2() {
 
   if [ "$SKIP_START" = "true" ]; then
     success "已生成 Hysteria2 配置,按要求未启动服务。"
+    if [ "$DUAL_INSTALL_MODE" = "true" ]; then
+      return 0
+    fi
     exit 0
   fi
 
@@ -2256,7 +2600,9 @@ install_hysteria2() {
   else
     info "证书来源: 复用 Caddy 已签发的 $HY2_DOMAIN 证书"
   fi
-  print_hysteria2_client_config
+  if [ "$DUAL_INSTALL_MODE" != "true" ]; then
+    print_hysteria2_client_config
+  fi
 }
 
 uninstall_hysteria2() {
@@ -2409,7 +2755,7 @@ success ".env.hysteria2 — $(msg env_written)"
 }
 
 show_menu() {
-  local choice
+  local choice purge_confirm
 
   select_ui_language
 
@@ -2425,40 +2771,85 @@ show_menu() {
     ██  ██████  ██
      ████████████
 MENU
-    printf '%b\n\n' "$C_RESET"
+    printf '%b\n' "$C_RESET"
     big_title
-    printf '%b%s%b\n\n' "${C_BOLD}${C_MAGENTA}" "$(msg script_title)" "$C_RESET"
-    printf '%bPixelCat ICU%b\n' "${C_BOLD}${C_GREEN}" "$C_RESET"
-    printf '%b%s%b\n\n' "$C_DIM" "$(msg blog_intro)" "$C_RESET"
-    printf '%b%s:%b %s\n' "$C_YELLOW" "$(msg website)" "$C_RESET" "https://pixelcat.icu"
-    printf '%bYouTube:%b %s\n' "$C_YELLOW" "$C_RESET" "https://www.youtube.com/@PixelCatICU"
-    printf '%bGitHub:%b %s\n' "$C_YELLOW" "$C_RESET" "https://github.com/PixelCatICU"
-    printf '%bX:%b %s\n\n' "$C_YELLOW" "$C_RESET" "https://x.com/PixelCatICU"
-    printf '%b1)%b %s\n' "$C_GREEN" "$C_RESET" "$(msg menu_1)"
-    printf '%b2)%b %s\n' "$C_GREEN" "$C_RESET" "$(msg menu_2)"
-    printf '%b3)%b %s\n' "$C_RED" "$C_RESET" "$(msg menu_3)"
-    printf '%b4)%b %s\n' "$C_RED" "$C_RESET" "$(msg menu_4)"
-    printf '%b5)%b %s\n' "$C_BLUE" "$C_RESET" "$(msg menu_5)"
-    printf '%b6)%b %-34s %b(xykt/IPQuality)%b\n' "$C_BLUE" "$C_RESET" "$(msg menu_6)" "$C_DIM" "$C_RESET"
-    printf '%b7)%b %-34s %b(lmc999/RegionRestrictionCheck)%b\n' "$C_BLUE" "$C_RESET" "$(msg menu_7)" "$C_DIM" "$C_RESET"
-    printf '%b8)%b %-34s %b(xykt/NetQuality)%b\n' "$C_BLUE" "$C_RESET" "$(msg menu_8)" "$C_DIM" "$C_RESET"
-    printf '%b9)%b %s\n' "$C_GREEN" "$C_RESET" "$(msg menu_9)"
-    printf '%b0)%b %s\n\n' "$C_DIM" "$C_RESET" "$(msg menu_0)"
+    printf '%b%s%b  %b│%b  %bPixelCat ICU%b\n' \
+      "${C_BOLD}${C_MAGENTA}" "$(msg script_title)" "$C_RESET" \
+      "$C_GRAY" "$C_RESET" \
+      "${C_BOLD}${C_BGREEN}" "$C_RESET"
+    printf '%b%s%b\n' "$C_DIM" "$(msg blog_intro)" "$C_RESET"
+    printf '%b%s:%b %s  %b•%b  %bGitHub:%b %s\n' \
+      "$C_YELLOW" "$(msg website)" "$C_RESET" "https://pixelcat.icu" \
+      "$C_GRAY" "$C_RESET" \
+      "$C_YELLOW" "$C_RESET" "https://github.com/PixelCatICU"
+    printf '%bYouTube:%b %s  %b•%b  %bX:%b %s\n\n' \
+      "$C_YELLOW" "$C_RESET" "https://www.youtube.com/@PixelCatICU" \
+      "$C_GRAY" "$C_RESET" \
+      "$C_YELLOW" "$C_RESET" "https://x.com/PixelCatICU"
+
+    render_status_dashboard
+    printf '\n'
+
+    printf '%b▸ %s%b\n' "${C_BOLD}${C_BCYAN}" "$(msg cat_deploy)" "$C_RESET"
+    printf '  %b1)%b %b%s%b %b[%s]%b\n' "$C_BGREEN" "$C_RESET" "$C_BOLD" "$(msg menu_dual_install)" "$C_RESET" "$C_BYELLOW" "$(msg menu_recommended)" "$C_RESET"
+    printf '  %b2)%b %s\n' "$C_GREEN" "$C_RESET" "$(msg menu_1)"
+    printf '  %b3)%b %s\n\n' "$C_GREEN" "$C_RESET" "$(msg menu_2)"
+
+    printf '%b▸ %s%b\n' "${C_BOLD}${C_BCYAN}" "$(msg cat_export)" "$C_RESET"
+    printf '  %b4)%b %s\n' "$C_BGREEN" "$C_RESET" "$(msg menu_export)"
+    printf '  %b5)%b %s\n\n' "$C_GREEN" "$C_RESET" "$(msg menu_9)"
+
+    printf '%b▸ %s%b\n' "${C_BOLD}${C_BCYAN}" "$(msg cat_diag)" "$C_RESET"
+    printf '  %b6)%b %s\n' "$C_BLUE" "$C_RESET" "$(msg menu_5)"
+    printf '  %b7)%b %s %b(xykt/IPQuality)%b\n' "$C_BLUE" "$C_RESET" "$(msg menu_6)" "$C_DIM" "$C_RESET"
+    printf '  %b8)%b %s %b(lmc999/RegionRestrictionCheck)%b\n' "$C_BLUE" "$C_RESET" "$(msg menu_7)" "$C_DIM" "$C_RESET"
+    printf '  %b9)%b %s %b(xykt/NetQuality)%b\n\n' "$C_BLUE" "$C_RESET" "$(msg menu_8)" "$C_DIM" "$C_RESET"
+
+    printf '%b▸ %s%b\n' "${C_BOLD}${C_RED}" "$(msg cat_maint)" "$C_RESET"
+    printf ' %b10)%b %s\n' "$C_RED" "$C_RESET" "$(msg menu_3)"
+    printf ' %b11)%b %s\n' "$C_RED" "$C_RESET" "$(msg menu_4)"
+    printf ' %b12)%b %s\n\n' "$C_RED" "$C_RESET" "$(msg menu_dual_uninstall)"
+
+    printf '  %b0)%b %s\n\n' "$C_DIM" "$C_RESET" "$(msg menu_0)"
     read -r -p "$(color_prompt "$(msg choose_option)")" choice
     case "$choice" in
-      9)
-        ACTION="one-time-link"
-        return
-        ;;
       1)
-        ACTION="install"
+        ACTION="install-all"
         return
         ;;
       2)
-        ACTION="install-hysteria2"
+        ACTION="install"
         return
         ;;
       3)
+        ACTION="install-hysteria2"
+        return
+        ;;
+      4)
+        ACTION="export-config"
+        return
+        ;;
+      5)
+        ACTION="one-time-link"
+        return
+        ;;
+      6)
+        ACTION="bbr"
+        return
+        ;;
+      7)
+        ACTION="ip-quality"
+        return
+        ;;
+      8)
+        ACTION="unlock-check"
+        return
+        ;;
+      9)
+        ACTION="net-quality"
+        return
+        ;;
+      10)
         ACTION="uninstall"
         if [ "$ASSUME_YES" != "true" ]; then
           read -r -p "$(color_prompt "$(msg confirm_purge_naive)")" purge_confirm
@@ -2470,7 +2861,7 @@ MENU
         fi
         return
         ;;
-      4)
+      11)
         ACTION="uninstall-hysteria2"
         if [ "$ASSUME_YES" != "true" ]; then
           read -r -p "$(color_prompt "$(msg confirm_purge_hy2)")" purge_confirm
@@ -2482,20 +2873,16 @@ MENU
         fi
         return
         ;;
-      5)
-        ACTION="bbr"
-        return
-        ;;
-      6)
-        ACTION="ip-quality"
-        return
-        ;;
-      7)
-        ACTION="unlock-check"
-        return
-        ;;
-      8)
-        ACTION="net-quality"
+      12)
+        ACTION="uninstall-all"
+        if [ "$ASSUME_YES" != "true" ]; then
+          read -r -p "$(color_prompt "$(msg confirm_purge_all)")" purge_confirm
+          case "$purge_confirm" in
+            y|Y|yes|YES)
+              PURGE="true"
+              ;;
+          esac
+        fi
         return
         ;;
       0)
@@ -2602,8 +2989,380 @@ else: raise SystemExit("One-time service did not start")'; then
   printf 'https://%s:%s/pixelcat-once/%s\n' "$link_host" "${HTTPS_PORT:-443}" "$token"
 }
 
+print_combined_sing_box_config() {
+  local json_domain json_username json_password json_hy2_domain json_hy2_password hop_line=""
+  local https_port="${HTTPS_PORT:-443}" hy2_port="${HY2_PORT:-443}"
+  local hy2_up="${HY2_UP_MBPS:-0}" hy2_down="${HY2_DOWN_MBPS:-0}"
+  local hop="${HY2_HOP_RANGE:-}"
+
+  json_domain="$(json_escape "$DOMAIN")"
+  json_username="$(json_escape "$USERNAME")"
+  json_password="$(json_escape "$PASSWORD")"
+  json_hy2_domain="$(json_escape "$HY2_DOMAIN")"
+  json_hy2_password="$(json_escape "$HY2_PASSWORD")"
+
+  if [ "$hop" = "__UNSET__" ] || [ "$hop" = "off" ] || [ "$hop" = "OFF" ]; then
+    hop=""
+  fi
+  if [ -n "$hop" ]; then
+    hop_line="      \"server_ports\": [\"${hop/-/:}\"],"
+  fi
+
+  cat <<EOF
+
+sing-box 客户端配置 (NaiveProxy + Hysteria2 双协议):
+
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "proxy",
+      "outbounds": [
+        "naive-out",
+        "hysteria-out"
+      ],
+      "default": "naive-out"
+    },
+    {
+      "type": "naive",
+      "tag": "naive-out",
+      "server": "$json_domain",
+      "server_port": $https_port,
+      "username": "$json_username",
+      "password": "$json_password",
+      "tls": {
+        "enabled": true,
+        "server_name": "$json_domain"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "hysteria-out",
+      "server": "$json_hy2_domain",
+      "server_port": $hy2_port,
+EOF
+
+  if [ -n "$hop_line" ]; then
+    echo "$hop_line"
+  fi
+
+  cat <<EOF
+      "password": "$json_hy2_password",
+      "tls": {
+        "enabled": true,
+        "server_name": "$json_hy2_domain"
+      },
+      "up_mbps": $hy2_up,
+      "down_mbps": $hy2_down
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "final": "proxy",
+    "auto_detect_interface": true
+  }
+}
+
+本地 mixed 代理: 127.0.0.1:2080 (默认使用 naive-out，可在面板切换 hysteria-out)
+注意: 上面输出包含明文密码, 请避免在公开场合显示或截图。
+EOF
+}
+
+export_client_configs() {
+  local has_naive="false" has_hy2="false" naive_uri="" hy2_uri="" show_qr="false" ans=""
+
+  load_naive_env_defaults
+  load_hy2_env_defaults
+
+  if [ -n "$DOMAIN" ] && [ -n "$USERNAME" ] && [ -n "$PASSWORD" ]; then
+    has_naive="true"
+    HTTPS_PORT="${HTTPS_PORT:-443}"
+    naive_uri="$(build_naive_uri)"
+  fi
+
+  if [ -n "$HY2_DOMAIN" ] && [ -n "$HY2_PASSWORD" ]; then
+    has_hy2="true"
+    HY2_PORT="${HY2_PORT:-443}"
+    HY2_UP_MBPS="${HY2_UP_MBPS:-0}"
+    HY2_DOWN_MBPS="${HY2_DOWN_MBPS:-0}"
+    hy2_uri="$(build_hy2_uri)"
+  fi
+
+  if [ "$has_naive" != "true" ] && [ "$has_hy2" != "true" ]; then
+    warn "$(msg export_no_config)"
+    return 1
+  fi
+
+  echo
+  section_title "$(msg export_title)"
+  render_status_dashboard
+  echo
+  warn "$(msg export_uris_title)"
+  ui_divider
+  if [ "$has_naive" = "true" ]; then
+    printf '%bNaiveProxy:%b %s\n' "${C_BOLD}${C_BGREEN}" "$C_RESET" "$naive_uri"
+  fi
+  if [ "$has_hy2" = "true" ]; then
+    printf '%bHysteria2 :%b %s\n' "${C_BOLD}${C_BCYAN}" "$C_RESET" "$hy2_uri"
+  fi
+  ui_divider
+
+  if command -v qrencode >/dev/null 2>&1; then
+    if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+      if [ "$ASSUME_YES" = "true" ]; then
+        show_qr="true"
+      elif [ -t 0 ]; then
+        read -r -p "$(color_prompt "$(msg export_qr_prompt)")" ans
+        case "$ans" in
+          y|Y|yes|YES) show_qr="true" ;;
+        esac
+      fi
+    fi
+  elif [ -t 1 ]; then
+    info "$(msg export_qr_hint)"
+  fi
+
+  if [ "$show_qr" = "true" ]; then
+    if [ "$has_naive" = "true" ]; then
+      printf '\n%b[NaiveProxy QR]%b\n' "$C_BGREEN" "$C_RESET"
+      render_qr_code "$naive_uri"
+    fi
+    if [ "$has_hy2" = "true" ]; then
+      printf '\n%b[Hysteria2 QR]%b\n' "$C_BCYAN" "$C_RESET"
+      render_qr_code "$hy2_uri"
+    fi
+  fi
+
+  echo
+  info "$(msg export_saved_hint)"
+  if [ "$has_naive" = "true" ] && [ "$has_hy2" = "true" ]; then
+    print_combined_sing_box_config
+  elif [ "$has_naive" = "true" ]; then
+    print_sing_box_config
+  else
+    print_hysteria2_client_config
+  fi
+}
+
+do_install_naive() {
+  if [ "$ACTION" = "install" ]; then
+    load_naive_env_defaults
+  fi
+
+  DOMAIN="$(prompt_host DOMAIN "$(msg prompt_domain)" "$DOMAIN")"
+  USERNAME="$(prompt_username USERNAME "$(msg prompt_username)" "$USERNAME")"
+  PASSWORD="$(prompt_password PASSWORD "$(msg prompt_password)" "$PASSWORD")"
+  DECOY_DOMAIN="$(prompt_host DECOY_DOMAIN "$(msg prompt_decoy)" "$DECOY_DOMAIN")"
+  EMAIL="$(prompt_optional_email EMAIL "$(msg prompt_email)" "$EMAIL")"
+  HTTP_PORT="$(prompt_optional_port HTTP_PORT "$(msg prompt_http)" "$HTTP_PORT" "80")"
+  HTTPS_PORT="$(prompt_optional_port HTTPS_PORT "$(msg prompt_https)" "$HTTPS_PORT" "443")"
+
+  if [ "$PASSWORD_FROM_ARG" = "true" ]; then
+    warn "警告:通过 --password 传入密码可能会被 shell 历史或进程列表记录。"
+    warn "生产环境更推荐运行 ./deploy.sh 后交互式输入密码。"
+  fi
+
+  if [ "$DOMAIN" = "$DECOY_DOMAIN" ]; then
+    error "代理域名和伪装网站域名不能相同。"
+    exit 1
+  fi
+
+  for value_name in DOMAIN USERNAME PASSWORD DECOY_DOMAIN EMAIL HTTP_PORT HTTPS_PORT; do
+    value="$(eval "printf '%s' \"\${$value_name}\"")"
+    if ! is_safe_env_value "$value"; then
+      error "$value_name 不能包含换行符、回车或制表符。"
+      exit 1
+    fi
+  done
+
+  if [ -f ".env" ] && [ "$ASSUME_YES" != "true" ]; then
+    read -r -p "$(color_prompt ".env 已存在,是否覆盖?[y/N]: ")" overwrite
+    case "$overwrite" in
+      y|Y|yes|YES)
+        ;;
+      *)
+        warn "已取消。"
+        exit 0
+        ;;
+    esac
+  fi
+
+  {
+    write_env_line DOMAIN "$DOMAIN"
+    write_env_line USERNAME "$USERNAME"
+    write_env_line PASSWORD "$PASSWORD"
+    write_env_line DECOY_DOMAIN "$DECOY_DOMAIN"
+    write_env_line EMAIL "$EMAIL"
+    write_env_line HTTP_PORT "$HTTP_PORT"
+    write_env_line HTTPS_PORT "$HTTPS_PORT"
+  } > .env
+
+  chmod 600 .env
+
+  echo
+  success ".env — $(msg env_written)"
+
+  install_stack
+}
+
+do_install_all() {
+  local value_name value overwrite
+
+  DUAL_INSTALL_MODE="true"
+  ui_step_progress 1 5 "$(msg step_1_config)"
+
+  load_naive_env_defaults
+  load_hy2_env_defaults
+
+  DOMAIN="$(prompt_host DOMAIN "$(msg prompt_domain)" "$DOMAIN")"
+  USERNAME="$(prompt_username USERNAME "$(msg prompt_username)" "$USERNAME")"
+  PASSWORD="$(prompt_password PASSWORD "$(msg prompt_password)" "$PASSWORD")"
+  DECOY_DOMAIN="$(prompt_host DECOY_DOMAIN "$(msg prompt_decoy)" "$DECOY_DOMAIN")"
+  EMAIL="$(prompt_optional_email EMAIL "$(msg prompt_email)" "$EMAIL")"
+  HTTP_PORT="$(prompt_optional_port HTTP_PORT "$(msg prompt_http)" "$HTTP_PORT" "80")"
+  HTTPS_PORT="$(prompt_optional_port HTTPS_PORT "$(msg prompt_https)" "$HTTPS_PORT" "443")"
+
+  if [ "$PASSWORD_FROM_ARG" = "true" ] || [ "$HY2_PASSWORD_FROM_ARG" = "true" ]; then
+    warn "警告:通过 --password 传入密码可能会被 shell 历史或进程列表记录。"
+    warn "生产环境更推荐运行 ./deploy.sh 后交互式输入密码。"
+  fi
+
+  if [ "$DOMAIN" = "$DECOY_DOMAIN" ]; then
+    error "代理域名和伪装网站域名不能相同。"
+    exit 1
+  fi
+
+  HY2_DOMAIN="${HY2_DOMAIN:-$DOMAIN}"
+  HY2_PASSWORD="${HY2_PASSWORD:-$PASSWORD}"
+  HY2_MASQUERADE_URL="${HY2_MASQUERADE_URL:-https://$DECOY_DOMAIN}"
+  info "Hysteria2 将默认沿用 NaiveProxy 域名、密码与伪装站点。"
+
+  HY2_PORT="$(prompt_optional_port HY2_PORT "$(msg prompt_hy2_port)" "$HY2_PORT" "443")"
+  HY2_HOP_RANGE="$(prompt_optional_hop_range HY2_HOP_RANGE "$(msg prompt_hop)" "$HY2_HOP_RANGE" "$HY2_DEFAULT_HOP_RANGE")"
+
+  if [ -n "$HY2_HOP_RANGE" ]; then
+    if [ -z "$HY2_HOP_IFACE" ]; then
+      HY2_HOP_IFACE="$(detect_default_iface)"
+      if [ -z "$HY2_HOP_IFACE" ]; then
+        error "无法自动检测默认网卡,请用 --hy2-hop-iface 指定,或输入 off 关闭端口跳跃。"
+        exit 1
+      fi
+      info "默认网卡:$HY2_HOP_IFACE"
+    fi
+    if ! is_valid_iface "$HY2_HOP_IFACE"; then
+      error "HY2_HOP_IFACE 无效:只能使用 1-64 位 A-Z a-z 0-9 _ . : @ -"
+      exit 1
+    fi
+  fi
+
+  HY2_UP_MBPS="$(prompt_optional_mbps HY2_UP_MBPS "$(msg prompt_up)" "$HY2_UP_MBPS" "0")"
+  HY2_DOWN_MBPS="$(prompt_optional_mbps HY2_DOWN_MBPS "$(msg prompt_down)" "$HY2_DOWN_MBPS" "0")"
+
+  for value_name in DOMAIN USERNAME PASSWORD DECOY_DOMAIN EMAIL HTTP_PORT HTTPS_PORT \
+    HY2_DOMAIN HY2_PASSWORD HY2_PORT HY2_HOP_RANGE HY2_HOP_IFACE HY2_UP_MBPS HY2_DOWN_MBPS HY2_MASQUERADE_URL; do
+    value="$(eval "printf '%s' \"\${$value_name}\"")"
+    if ! is_safe_env_value "$value"; then
+      error "$value_name 不能包含换行符、回车或制表符。"
+      exit 1
+    fi
+  done
+
+  if { [ -f ".env" ] || [ -f ".env.hysteria2" ]; } && [ "$ASSUME_YES" != "true" ]; then
+    read -r -p "$(color_prompt "检测到 .env 或 .env.hysteria2 已存在,是否覆盖?[y/N]: ")" overwrite
+    case "$overwrite" in
+      y|Y|yes|YES) ;;
+      *) warn "已取消。"; exit 0 ;;
+    esac
+  fi
+
+  {
+    write_env_line DOMAIN "$DOMAIN"
+    write_env_line USERNAME "$USERNAME"
+    write_env_line PASSWORD "$PASSWORD"
+    write_env_line DECOY_DOMAIN "$DECOY_DOMAIN"
+    write_env_line EMAIL "$EMAIL"
+    write_env_line HTTP_PORT "$HTTP_PORT"
+    write_env_line HTTPS_PORT "$HTTPS_PORT"
+  } > .env
+  chmod 600 .env
+  success ".env — $(msg env_written)"
+
+  {
+    write_env_line HY2_DOMAIN "$HY2_DOMAIN"
+    write_env_line HY2_PASSWORD "$HY2_PASSWORD"
+    write_env_line HY2_PORT "$HY2_PORT"
+    write_env_line HY2_HOP_RANGE "$HY2_HOP_RANGE"
+    write_env_line HY2_HOP_IFACE "$HY2_HOP_IFACE"
+    write_env_line HY2_UP_MBPS "$HY2_UP_MBPS"
+    write_env_line HY2_DOWN_MBPS "$HY2_DOWN_MBPS"
+    write_env_line HY2_MASQUERADE_URL "$HY2_MASQUERADE_URL"
+  } > .env.hysteria2
+  chmod 600 .env.hysteria2
+  success ".env.hysteria2 — $(msg env_written)"
+
+  ui_step_progress 2 5 "$(msg step_2_naive)"
+  install_stack
+
+  ui_step_progress 3 5 "$(msg step_3_cert)"
+  ensure_caddy_for_certificates "$HY2_DOMAIN" "$HY2_MASQUERADE_URL"
+
+  ui_step_progress 4 5 "$(msg step_4_hy2)"
+  install_hysteria2
+
+  ui_step_progress 5 5 "$(msg step_5_summary)"
+  if [ "$SKIP_START" = "true" ]; then
+    success "已生成双协议配置,按要求未启动服务。"
+  else
+    success "$(msg install_all_done)"
+  fi
+  export_client_configs
+  DUAL_INSTALL_MODE="false"
+}
+
+do_uninstall_all() {
+  local ans prev_yes="$ASSUME_YES"
+  need_linux
+  need_systemd
+
+  if [ "$ASSUME_YES" != "true" ]; then
+    read -r -p "$(color_prompt "$(msg confirm_uninstall_all)")" ans
+    case "$ans" in
+      y|Y|yes|YES) ;;
+      *) warn "已取消。"; exit 0 ;;
+    esac
+  fi
+
+  ASSUME_YES="true"
+  load_naive_env_defaults
+  uninstall_stack
+  uninstall_hysteria2
+  ASSUME_YES="$prev_yes"
+  echo
+  success "$(msg dual_uninstall_done)"
+}
+
 if [ "$ACTION" = "menu" ]; then
   show_menu
+fi
+
+if [ "$ACTION" = "export-config" ]; then
+  export_client_configs
+  exit 0
 fi
 
 if [ "$ACTION" = "one-time-link" ]; then
@@ -2619,6 +3378,11 @@ fi
 
 if [ "$ACTION" = "uninstall-hysteria2" ]; then
   uninstall_hysteria2
+  exit 0
+fi
+
+if [ "$ACTION" = "uninstall-all" ]; then
+  do_uninstall_all
   exit 0
 fi
 
@@ -2642,66 +3406,14 @@ if [ "$ACTION" = "net-quality" ]; then
   exit 0
 fi
 
+if [ "$ACTION" = "install-all" ]; then
+  do_install_all
+  exit 0
+fi
+
 if [ "$ACTION" = "install-hysteria2" ]; then
   do_install_hysteria2
   exit 0
 fi
 
-if [ "$ACTION" = "install" ]; then
-  load_naive_env_defaults
-fi
-
-DOMAIN="$(prompt_host DOMAIN "$(msg prompt_domain)" "$DOMAIN")"
-USERNAME="$(prompt_username USERNAME "$(msg prompt_username)" "$USERNAME")"
-PASSWORD="$(prompt_password PASSWORD "$(msg prompt_password)" "$PASSWORD")"
-DECOY_DOMAIN="$(prompt_host DECOY_DOMAIN "$(msg prompt_decoy)" "$DECOY_DOMAIN")"
-EMAIL="$(prompt_optional_email EMAIL "$(msg prompt_email)" "$EMAIL")"
-HTTP_PORT="$(prompt_optional_port HTTP_PORT "$(msg prompt_http)" "$HTTP_PORT" "80")"
-HTTPS_PORT="$(prompt_optional_port HTTPS_PORT "$(msg prompt_https)" "$HTTPS_PORT" "443")"
-
-if [ "$PASSWORD_FROM_ARG" = "true" ]; then
-  warn "警告:通过 --password 传入密码可能会被 shell 历史或进程列表记录。"
-  warn "生产环境更推荐运行 ./deploy.sh 后交互式输入密码。"
-fi
-
-if [ "$DOMAIN" = "$DECOY_DOMAIN" ]; then
-  error "代理域名和伪装网站域名不能相同。"
-  exit 1
-fi
-
-for value_name in DOMAIN USERNAME PASSWORD DECOY_DOMAIN EMAIL HTTP_PORT HTTPS_PORT; do
-  value="$(eval "printf '%s' \"\${$value_name}\"")"
-  if ! is_safe_env_value "$value"; then
-    error "$value_name 不能包含换行符、回车或制表符。"
-    exit 1
-  fi
-done
-
-if [ -f ".env" ] && [ "$ASSUME_YES" != "true" ]; then
-  read -r -p "$(color_prompt ".env 已存在,是否覆盖?[y/N]: ")" overwrite
-  case "$overwrite" in
-    y|Y|yes|YES)
-      ;;
-    *)
-      warn "已取消。"
-      exit 0
-      ;;
-  esac
-fi
-
-{
-  write_env_line DOMAIN "$DOMAIN"
-  write_env_line USERNAME "$USERNAME"
-  write_env_line PASSWORD "$PASSWORD"
-  write_env_line DECOY_DOMAIN "$DECOY_DOMAIN"
-  write_env_line EMAIL "$EMAIL"
-  write_env_line HTTP_PORT "$HTTP_PORT"
-  write_env_line HTTPS_PORT "$HTTPS_PORT"
-} > .env
-
-chmod 600 .env
-
-echo
-success ".env — $(msg env_written)"
-
-install_stack
+do_install_naive

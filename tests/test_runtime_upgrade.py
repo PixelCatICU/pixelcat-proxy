@@ -16,16 +16,16 @@ def function(name):
 class RuntimeUpgradeTests(unittest.TestCase):
     def test_existing_caddy_upgrade_and_forced_source_build(self):
         for version, force, expected in (
-                ('v2.11.4', 'false', 'download\nselect-go\nxcaddy\nbuild\nservice\n'),
-                ('v2.11.7', 'false', 'service\n'),
-                ('v2.11.7', 'true', 'select-go\nxcaddy\nbuild\nservice\n')):
+                ('v2.11.7', 'false', 'download\nselect-go\nxcaddy\nbuild\nservice\n'),
+                ('v2.11.9', 'false', 'service\n'),
+                ('v2.11.9', 'true', 'select-go\nxcaddy\nbuild\nservice\n')):
             with self.subTest(version=version, force=force), tempfile.TemporaryDirectory() as temp:
                 binary = Path(temp) / 'caddy'
                 binary.write_text('#!/bin/sh\necho "' + version + ' h1:test"\n')
                 binary.chmod(0o755)
                 script = '''set -Eeuo pipefail
 CADDY_BIN="$1"
-CADDY_VERSION=v2.11.7
+CADDY_VERSION=v2.11.9
 BUILD_FROM_SOURCE="$2"
 install_base_packages() { :; }
 ensure_service_user() { :; }
@@ -66,7 +66,7 @@ run_as_root() { printf '%s\\n' "$*"; }
                     self.assertIn('xcaddy/cmd/xcaddy@v0.4.7', result.stdout)
 
     def test_rejects_go_older_than_caddy_requirement(self):
-        for version, expected in (('go1.25.9', 1), ('go1.26.0', 0), ('go1.27.3', 0)):
+        for version, expected in (('go1.25.9', 1), ('go1.26.0', 0), ('go1.27.3', 0), ('go1.27.4', 0)):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as temp:
                 binary = Path(temp) / 'go'
                 binary.write_text('#!/bin/sh\necho "go version ' + version + ' linux/amd64"\n')

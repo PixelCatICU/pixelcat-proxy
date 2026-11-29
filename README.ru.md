@@ -44,15 +44,20 @@ cd /opt/pixelcat/pixelcat-naiveproxy
 
 ## Меню
 
+В верхней части меню отображается панель состояния (система, BBR, статус обоих сервисов и остаток срока сертификата):
+
 | Пункт | Действие |
 | --- | --- |
-| 1 / 2 | Установка или обновление NaiveProxy / Hysteria2 |
-| 3 / 4 | Удаление NaiveProxy / Hysteria2 |
-| 5 | BBR |
-| 6 | Качество IP |
-| 7 | Доступность стриминга |
-| 8 | Сеть / обратный маршрут |
-| 9 | Одноразовая ссылка sing-box |
+| 1 | Установить / обновить оба протокола (NaiveProxy + Hysteria2, рекомендуется) |
+| 2 / 3 | Отдельная установка или обновление NaiveProxy / Hysteria2 |
+| 4 | Экспорт конфигурации клиента (общий sing-box JSON, ссылки и QR-код) |
+| 5 | Одноразовая ссылка sing-box |
+| 6 | BBR |
+| 7 | Качество IP |
+| 8 | Доступность стриминга |
+| 9 | Сеть / обратный маршрут |
+| 10 / 11 | Удаление NaiveProxy / Hysteria2 |
+| 12 | Удаление обоих протоколов |
 | 0 | Выход |
 
 ## Установка узлов
@@ -60,8 +65,10 @@ cd /opt/pixelcat/pixelcat-naiveproxy
 Вводите пароли интерактивно, чтобы не сохранять их в истории shell или аргументах процесса.
 
 ```bash
+./deploy.sh --lang ru --install-all
 ./deploy.sh --lang ru --install
 ./deploy.sh --lang ru --install-hysteria2
+./deploy.sh --lang ru --export-config
 ```
 
 NaiveProxy требует домен, пользователя, пароль и домен маскировки; email необязателен. Домен маскировки вводится без протокола и должен отличаться от домена прокси.
@@ -91,7 +98,7 @@ Hysteria2 использует домен и пароль из NaiveProxy `.env`
 
 ## Одноразовая выдача
 
-В каталоге с `.env` / `.env.hysteria2` выберите пункт 9 или выполните:
+В каталоге с `.env` / `.env.hysteria2` выберите пункт 5 или выполните:
 
 ```bash
 cd /opt/pixelcat/pixelcat-naiveproxy
@@ -140,6 +147,7 @@ systemctl restart pixelcat-hysteria2
 ```bash
 ./deploy.sh --lang ru --uninstall
 ./deploy.sh --lang ru --uninstall-hysteria2
+./deploy.sh --lang ru --uninstall-all
 ```
 
 Удаление NaiveProxy сохраняет Caddy, сертификаты и маскировку; `--purge` удаляет локальный `.env`. Hysteria2 сохраняет конфигурацию и сертификаты; `--purge` удаляет их вместе с `.env.hysteria2`. Выдачу ссылки останавливайте отдельно.
@@ -159,9 +167,9 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 Тесты проверяют конкурентность, неверные ключи, срок, HEAD/GET, объединение JSON и изменение текста Caddy. Они не заменяют проверку systemd, сертификатов и клиентской сети на Linux.
 
-Сборка: Caddy `v2.11.7`, xcaddy `v0.4.7`, forwardproxy `c096d6a00cb28e019cc1995b04bdc6a9311d8024`; переменные `CADDY_VERSION`, `XCADDY_VERSION`, `CADDY_FORWARDPROXY_REF`. Release или ручной Actions `Build PixelCat Caddy` создаёт amd64/arm64 архивы и контрольные суммы.
+Сборка: Caddy `v2.11.9`, xcaddy `v0.4.7`, forwardproxy `e747854e78743dba85c039b38ed185fb11d93667`; переменные `CADDY_VERSION`, `XCADDY_VERSION`, `CADDY_FORWARDPROXY_REF`. Release или ручной Actions `Build PixelCat Caddy` создаёт amd64/arm64 архивы и контрольные суммы.
 
-Hysteria2 по умолчанию закреплён на `app/v2.13.0`; доступны `HY2_VERSION` и `HY2_RELEASE_BASE_URL`. CI использует Go `1.27.3`; локальная сборка требует Go 1.26 или новее и обновляет старый инструментарий. При повторной установке Caddy и xcaddy обновляются при несовпадении версий; устаревший готовый Caddy заменяется сборкой из исходников. `--build-from-source` принудительно пересобирает Caddy.
+Hysteria2 по умолчанию закреплён на `app/v2.14.0`; доступны `HY2_VERSION` и `HY2_RELEASE_BASE_URL`. CI использует Go `1.27.4`; локальная сборка требует Go 1.26 или новее и обновляет старый инструментарий. При повторной установке Caddy и xcaddy обновляются при несовпадении версий; устаревший готовый Caddy заменяется сборкой из исходников. `--build-from-source` принудительно пересобирает Caddy.
 
 ## Ссылки
 

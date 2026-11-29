@@ -48,15 +48,20 @@ curl -fsSL https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/ins
 
 ## 菜单
 
+打开菜单顶部会显示实时状态仪表盘（系统环境、BBR、双协议运行状态及证书剩余天数）：
+
 | 选项 | 操作 |
 | --- | --- |
-| 1 / 2 | 安装或更新 NaiveProxy / Hysteria2 |
-| 3 / 4 | 卸载 NaiveProxy / Hysteria2 |
-| 5 | 开启 BBR |
-| 6 | IP 质量检测 |
-| 7 | 流媒体解锁检测 |
-| 8 | 网络质量 / 回程检测 |
-| 9 | 生成一次性 sing-box 配置领取链接 |
+| 1 | 一键安装 / 更新双协议 (NaiveProxy + Hysteria2，推荐) |
+| 2 / 3 | 单独安装或更新 NaiveProxy / Hysteria2 |
+| 4 | 导出客户端配置（含双协议合并 sing-box JSON、分享链接与可选终端二维码） |
+| 5 | 生成一次性 sing-box 配置领取链接 |
+| 6 | 开启 BBR |
+| 7 | IP 质量检测 |
+| 8 | 流媒体解锁检测 |
+| 9 | 网络质量 / 回程检测 |
+| 10 / 11 | 卸载 NaiveProxy / Hysteria2 |
+| 12 | 一键卸载双协议 |
 | 0 | 退出 |
 
 ## 安装与配置
@@ -64,8 +69,10 @@ curl -fsSL https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/ins
 推荐交互输入密码，避免凭据进入 shell 历史或进程参数。
 
 ```bash
+./deploy.sh --install-all
 ./deploy.sh --install
 ./deploy.sh --install-hysteria2
+./deploy.sh --export-config
 ```
 
 NaiveProxy 需要域名、用户名、密码和伪装网站域名；邮箱可选。伪装网站只填域名，例如 `www.example.com`，不能与代理域名相同。
@@ -97,7 +104,7 @@ Hysteria2 优先沿用当前目录 NaiveProxy `.env` 的域名和密码，否则
 
 ## 一次性配置领取
 
-在包含 `.env` / `.env.hysteria2` 的服务器脚本目录选择菜单 9，或执行：
+在包含 `.env` / `.env.hysteria2` 的服务器脚本目录选择菜单 5，或执行：
 
 ```bash
 cd /opt/pixelcat/pixelcat-naiveproxy
@@ -149,6 +156,7 @@ systemctl restart pixelcat-hysteria2
 ```bash
 ./deploy.sh --uninstall
 ./deploy.sh --uninstall-hysteria2
+./deploy.sh --uninstall-all
 ```
 
 NaiveProxy 卸载移除转发功能，保留 Caddy、证书和伪装服务；`--purge` 额外删除当前目录 `.env`。Hysteria2 默认保留配置和证书，`--purge` 会清理配置、证书数据与 `.env.hysteria2`。一次性服务请单独停止。
@@ -168,11 +176,11 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 测试覆盖并发领取、错误密钥、过期、HEAD/GET、配置合并和 Caddy 文本修改，不替代 Linux systemd、证书及客户端联网验证。
 
-构建默认 Caddy `v2.11.7`、xcaddy `v0.4.7`、forwardproxy `c096d6a00cb28e019cc1995b04bdc6a9311d8024`。可通过 `CADDY_VERSION`、`XCADDY_VERSION`、`CADDY_FORWARDPROXY_REF` 覆盖。发布 Release 或手动运行 Actions 的 `Build PixelCat Caddy` 生成 amd64/arm64 产物和校验文件。
+构建默认 Caddy `v2.11.9`、xcaddy `v0.4.7`、forwardproxy `e747854e78743dba85c039b38ed185fb11d93667`。可通过 `CADDY_VERSION`、`XCADDY_VERSION`、`CADDY_FORWARDPROXY_REF` 覆盖。发布 Release 或手动运行 Actions 的 `Build PixelCat Caddy` 生成 amd64/arm64 产物和校验文件。
 
-forwardproxy 固定到与 Caddy 稳定版兼容的提交；当前 `naive` 分支依赖稳定版尚未提供的接口。HTTPS 请求体空闲超时设为 24 小时，避免安静的 CONNECT 隧道被新版默认的一分钟超时打断。
+forwardproxy 已更新至兼容 Caddy `v2.11.9` 的 `naive` 提交；同时仍保留 HTTPS 监听器 24 小时 `read_body_idle`，避免安静的 CONNECT 隧道被默认一分钟超时打断。
 
-Hysteria2 默认固定为 `app/v2.13.0`，可通过 `HY2_VERSION` 或 `HY2_RELEASE_BASE_URL` 覆盖。构建流程使用 Go `1.27.3`，本地源码编译至少需要 Go 1.26；旧工具链会自动更新。重新安装时会更新版本不匹配的 Caddy 和 xcaddy；预编译 Caddy 若版本不符则回退源码编译。`--build-from-source` 可强制重新编译。
+Hysteria2 默认固定为 `app/v2.14.0`，可通过 `HY2_VERSION` 或 `HY2_RELEASE_BASE_URL` 覆盖。构建流程使用 Go `1.27.4`，本地源码编译至少需要 Go 1.26；旧工具链会自动更新。重新安装时会更新版本不匹配的 Caddy 和 xcaddy；预编译 Caddy 若版本不符则回退源码编译。`--build-from-source` 可强制重新编译。
 
 ## 项目链接
 
