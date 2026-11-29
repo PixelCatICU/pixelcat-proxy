@@ -4,12 +4,14 @@
 
 **中文** | [Русский](README.ru.md) | [فارسی](README.fa.md)
 
-面向 Linux 的 NaiveProxy / Hysteria2 安装维护脚本，提供三语言菜单、诊断工具和一次性 sing-box 配置领取链接。
+面向 Linux 的 NaiveProxy / Hysteria2 双协议一键安装维护脚本，提供实时状态仪表盘、三语言分组菜单、分享链接与终端二维码导出、诊断工具及一次性 sing-box 配置领取链接。
 
 ## 功能与环境
 
+- 双协议一键同装：一次输入共享域名、密码与伪装站点，自动完成 NaiveProxy + Hysteria2 部署及同域名 TLS 证书复用。
 - NaiveProxy：Caddy + `klzgrad/forwardproxy@naive`，提供 TLS、HTTP/2 CONNECT、认证和伪装站点。
 - Hysteria2：官方服务端，支持 UDP 端口跳跃和复用同域名 Caddy 证书。
+- 界面与导出：实时状态仪表盘（系统、BBR、双协议运行状态与证书剩余天数）、双协议合并 sing-box JSON、`naive+https://` / `hysteria2://` 分享链接与可选终端二维码（`qrencode`）。
 - 维护：BBR、IP 质量、流媒体解锁、网络质量和回程检测。
 - 一次性链接：随机 HTTPS 地址，限时且最多领取一次。
 
@@ -90,13 +92,17 @@ Hysteria2 优先沿用当前目录 NaiveProxy `.env` 的域名和密码，否则
 - `--hy2-hop-range off`：关闭跳跃；`--hy2-hop-iface` 可指定网卡。
 - `--hy2-port`、`--hy2-up-mbps`、`--hy2-down-mbps`、`--hy2-masquerade`：覆盖对应默认值。
 - `--build-from-source`：强制 Go + xcaddy 本地编译。默认预编译下载会验证 SHA-256 和 forward_proxy 模块，失败时回退编译。
-- `--skip-start`：生成配置但不启动服务，Hysteria2 安装同样支持。
+- `--skip-start`：生成配置但不启动服务，`--install-all` 与 Hysteria2 安装同样支持。
 
 证书优先使用 Caddy 同域名证书；没有时尝试签发。Hysteria2 ACME 回退要求 TCP 443 可用，已有 Caddy 无法提供证书时可能需要手动处理。端口跳跃优先 nftables，iptables 兜底。
 
 ## 客户端使用
 
-安装结束会打印完整 sing-box JSON。将最外层大括号及全部内容保存为 `config.json`，再按客户端支持的方式导入本地配置。
+安装结束（或执行 `./deploy.sh --export-config`）会打印完整 sing-box JSON 与分享链接：
+
+- 运行 `--install-all` 或双协议均已配置时，导出**双协议合并配置**，内置 `selector` 出站 `proxy`（默认 `naive-out`，可在客户端切换至 `hysteria-out`）。
+- 同时输出标准 `naive+https://` 与 `hysteria2://` 分享链接；若服务器已安装 `qrencode`，交互确认后可在终端直接显示二维码。
+- 将最外层大括号及全部内容保存为 `config.json`，即可按客户端支持的方式导入本地配置。
 
 **当前入口是 mixed，监听 `127.0.0.1:2080`（HTTP/SOCKS），未包含手机全局 VPN 的 TUN/DNS 配置，也不是小火箭订阅格式。** 服务安装成功不代表客户端端到端连接已验证。
 
@@ -159,7 +165,7 @@ systemctl restart pixelcat-hysteria2
 ./deploy.sh --uninstall-all
 ```
 
-NaiveProxy 卸载移除转发功能，保留 Caddy、证书和伪装服务；`--purge` 额外删除当前目录 `.env`。Hysteria2 默认保留配置和证书，`--purge` 会清理配置、证书数据与 `.env.hysteria2`。一次性服务请单独停止。
+NaiveProxy 卸载移除转发功能，保留 Caddy、证书和伪装服务；`--purge` 额外删除当前目录 `.env`。Hysteria2 默认保留配置和证书，`--purge` 会清理配置、证书数据与 `.env.hysteria2`。`--uninstall-all --purge` 会同时清理双协议的配置与本地 `.env*` 文件。一次性服务请单独停止。
 
 ## 诊断与开发
 
@@ -174,7 +180,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 检测来源：[IPQuality](https://github.com/xykt/IPQuality)、[RegionRestrictionCheck](https://github.com/lmc999/RegionRestrictionCheck)、[NetQuality](https://github.com/xykt/NetQuality)。执行前显示 URL 和 SHA-256；交互模式确认后运行，`-y` 或非交互模式自动继续。
 
-测试覆盖并发领取、错误密钥、过期、HEAD/GET、配置合并和 Caddy 文本修改，不替代 Linux systemd、证书及客户端联网验证。
+测试覆盖并发领取、错误密钥、过期、HEAD/GET、配置合并、Caddy 文本修改以及双协议合并 JSON、URI 编码和界面渲染（`test_dual_install_and_ui.py`），不替代 Linux systemd、证书及客户端联网验证。
 
 构建默认 Caddy `v2.11.9`、xcaddy `v0.4.7`、forwardproxy `e747854e78743dba85c039b38ed185fb11d93667`。可通过 `CADDY_VERSION`、`XCADDY_VERSION`、`CADDY_FORWARDPROXY_REF` 覆盖。发布 Release 或手动运行 Actions 的 `Build PixelCat Caddy` 生成 amd64/arm64 产物和校验文件。
 
