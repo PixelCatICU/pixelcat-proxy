@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-set -Eeuo pipefail
+#!/usr/bin/env sh
+set -eu
 
 REPO_OWNER="${REPO_OWNER:-PixelCatICU}"
 REPO_NAME="${REPO_NAME:-pixelcat-proxy}"
@@ -8,12 +8,13 @@ APP_DIR="${APP_DIR:-pixelcat-naiveproxy}"
 REF="${REF:-main}"
 BOOT_LANG="${PIXELCAT_LANG:-zh}"
 
-args=("$@")
-for ((i = 0; i < ${#args[@]}; i++)); do
-  if [ "${args[$i]}" = "--lang" ] && [ $((i + 1)) -lt ${#args[@]} ]; then
-    BOOT_LANG="${args[$((i + 1))]}"
+prev_arg=""
+for arg in "$@"; do
+  if [ "$prev_arg" = "--lang" ]; then
+    BOOT_LANG="$arg"
     break
   fi
+  prev_arg="$arg"
 done
 case "$BOOT_LANG" in
   zh|zh-CN|cn) BOOT_LANG="zh" ;;
@@ -24,11 +25,12 @@ esac
 export PIXELCAT_LANG="$BOOT_LANG"
 
 if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ -t 2 ]; }; then
-  C_RESET=$'\033[0m'
-  C_RED=$'\033[31m'
-  C_GREEN=$'\033[32m'
-  C_BLUE=$'\033[34m'
-  C_YELLOW=$'\033[33m'
+  ESC="$(printf '\033')"
+  C_RESET="${ESC}[0m"
+  C_RED="${ESC}[31m"
+  C_GREEN="${ESC}[32m"
+  C_BLUE="${ESC}[34m"
+  C_YELLOW="${ESC}[33m"
 else
   C_RESET=""
   C_RED=""
@@ -91,32 +93,36 @@ run_as_root() {
 }
 
 ensure_tools() {
-  local missing=()
+  missing=""
   for cmd in "$@"; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
-      missing+=("$cmd")
+      missing="${missing}${missing:+ }${cmd}"
     fi
   done
-  if [ ${#missing[@]} -eq 0 ]; then
+  if [ -z "$missing" ]; then
     return
   fi
 
-  info "$(boot_msg missing_tools "${missing[*]}")"
+  info "$(boot_msg missing_tools "$missing")"
   if command -v apt-get >/dev/null 2>&1; then
     run_as_root apt-get update >/dev/null
-    run_as_root apt-get install -y "${missing[@]}"
+    # shellcheck disable=SC2086
+    run_as_root apt-get install -y $missing
   elif command -v dnf >/dev/null 2>&1; then
-    run_as_root dnf install -y "${missing[@]}"
+    # shellcheck disable=SC2086
+    run_as_root dnf install -y $missing
   elif command -v yum >/dev/null 2>&1; then
-    run_as_root yum install -y "${missing[@]}"
+    # shellcheck disable=SC2086
+    run_as_root yum install -y $missing
   elif command -v apk >/dev/null 2>&1; then
-    run_as_root apk add --no-cache "${missing[@]}"
+    # shellcheck disable=SC2086
+    run_as_root apk add --no-cache $missing
   else
-    error "$(boot_msg unknown_pm "${missing[*]}")"
+    error "$(boot_msg unknown_pm "$missing")"
     exit 1
   fi
 
-  for cmd in "${missing[@]}"; do
+  for cmd in $missing; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       error "$(boot_msg install_failed "$cmd")"
       exit 1
@@ -124,7 +130,7 @@ ensure_tools() {
   done
 }
 
-ensure_tools curl tar
+ensure_tools curl tar bash
 
 if ! mkdir -p "$BASE_DIR" 2>/dev/null; then
   run_as_root mkdir -p "$BASE_DIR"
@@ -174,10 +180,10 @@ cd "$APP_DIR"
 chmod +x deploy.sh
 success "$(boot_msg ready)"
 
-# 把脚本的 stdin 切换到 /dev/tty,这样从 curl | bash 启动也能交互;
+# 把脚本的 stdin 切换到 /dev/tty,这样从 curl | sh 或 curl | bash 启动也能交互;
 # 没有 tty(纯非交互或仅传 --help/--bbr 等)时保持原 stdin。
 if (exec 0</dev/tty) >/dev/null 2>&1; then
-  exec ./deploy.sh "$@" </dev/tty
+  exec bash ./deploy.sh "$@" </dev/tty
 fi
 
-exec ./deploy.sh "$@"
+exec bash ./deploy.sh "$@"

@@ -15,7 +15,7 @@
 - BBR, качество IP, доступность стриминга и обратный маршрут.
 - Случайная HTTPS-ссылка с ограниченным сроком и однократной выдачей.
 
-Нужны Linux, Bash, systemd, root или sudo; amd64 / arm64. Подойдут Debian, Ubuntu, RHEL-подобные системы и Fedora с systemd. Обычный Alpine/OpenRC не подходит для управления сервисами этим скриптом. Для ссылок нужны Python 3.7+, файл `one_time_link.py` из полного проекта и работающий PixelCat Caddy HTTPS.
+Нужны Linux, systemd или OpenRC (Alpine Linux), root или sudo; amd64 / arm64. Поддерживаются Debian, Ubuntu, RHEL-подобные системы, Fedora с systemd и Alpine Linux с OpenRC. Загрузчик `install.sh` совместим с POSIX `sh` и автоматически устанавливает `bash`, `curl` и `tar` на Alpine. Для ссылок нужны Python 3.7+, файл `one_time_link.py` из полного проекта и работающий PixelCat Caddy HTTPS.
 
 Направьте A/AAAA на сервер и откройте порты в системном и облачном межсетевом экране:
 
@@ -32,6 +32,12 @@ TCP и UDP могут использовать один домен и номер
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/install.sh | bash -s -- --lang ru
+```
+
+Alpine Linux (без установленного Bash используйте POSIX `sh`, зависимости `bash`, `curl`, `tar` установятся автоматически):
+
+```sh
+wget -qO- https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/install.sh | sh -s -- --lang ru
 ```
 
 Проект загружается в `/opt/pixelcat/pixelcat-naiveproxy`; существующие `.env*` сохраняются, затем открывается меню.
@@ -119,7 +125,7 @@ cd /opt/pixelcat/pixelcat-naiveproxy
 - Новая ссылка отменяет старую. Не запускайте генерацию одновременно.
 - Сохраните результат локально. Не открывайте ссылку для предпросмотра: повторные запросы и обновления подписки не работают.
 - Объединяются узлы с существующими файлами окружения и сервисов; NaiveProxy имеет приоритет. Формат остаётся mixed JSON.
-- Отмена: `sudo systemctl stop pixelcat-once.service`.
+- Отмена: `sudo systemctl stop pixelcat-once.service` (systemd) или `start-stop-daemon --stop --pidfile /run/pixelcat-once.pid` (Alpine/OpenRC).
 
 ### Поведение сервиса
 
@@ -131,6 +137,8 @@ Caddyfile проверяется и резервируется, затем Caddy
 
 ## Обслуживание и удаление
 
+Для systemd:
+
 ```bash
 systemctl status pixelcat-naiveproxy --no-pager
 systemctl status pixelcat-hysteria2 --no-pager
@@ -139,6 +147,18 @@ journalctl -u pixelcat-naiveproxy -f
 journalctl -u pixelcat-hysteria2 -f
 systemctl restart pixelcat-naiveproxy
 systemctl restart pixelcat-hysteria2
+```
+
+Для Alpine Linux (OpenRC):
+
+```sh
+rc-service pixelcat-naiveproxy status
+rc-service pixelcat-hysteria2 status
+rc-service pixelcat-hysteria2-hop status
+tail -f /var/log/pixelcat-naiveproxy.log
+tail -f /var/log/pixelcat-hysteria2.log
+rc-service pixelcat-naiveproxy restart
+rc-service pixelcat-hysteria2 restart
 ```
 
 | Данные | Путь |

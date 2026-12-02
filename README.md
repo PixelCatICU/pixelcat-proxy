@@ -15,7 +15,7 @@
 - 维护：BBR、IP 质量、流媒体解锁、网络质量和回程检测。
 - 一次性链接：随机 HTTPS 地址，限时且最多领取一次。
 
-需要 Linux、Bash、systemd、root 或 sudo，支持 amd64 / arm64。推荐 Debian、Ubuntu、具备 systemd 的 RHEL 系 / Fedora。普通 Alpine/OpenRC 环境不能直接使用本脚本的服务管理。一次性链接额外需要 Python 3.7+、完整项目中的 `one_time_link.py` 和可用的 PixelCat Caddy HTTPS 服务。
+需要 Linux、systemd 或 OpenRC（Alpine Linux）、root 或 sudo，支持 amd64 / arm64。支持 Debian、Ubuntu、具备 systemd 的 RHEL 系 / Fedora，以及基于 OpenRC 的 Alpine Linux。入口脚本 `install.sh` 兼容 POSIX `sh`，在 Alpine 上会自动安装 `bash`、`curl`、`tar` 等依赖。一次性链接额外需要 Python 3.7+、完整项目中的 `one_time_link.py` 和可用的 PixelCat Caddy HTTPS 服务。
 
 域名 A/AAAA 记录应指向服务器，云安全组和系统防火墙需开放：
 
@@ -32,6 +32,12 @@ TCP 和 UDP 可共用域名及端口号。领取后台只监听 `127.0.0.1:18765
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/install.sh | bash
+```
+
+Alpine Linux（无 Bash 环境可用 POSIX `sh` 直接启动，脚本会自动安装 `bash`、`curl`、`tar`）：
+
+```sh
+wget -qO- https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/install.sh | sh
 ```
 
 入口下载完整项目到 `/opt/pixelcat/pixelcat-naiveproxy`，保留已有 `.env*`，随后打开语言选择和安装菜单。
@@ -128,7 +134,7 @@ https://proxy.example.com:443/pixelcat-once/<随机密钥>
 - 首次匹配的 GET 请求立即消耗链接，即使下载中断也不会恢复。HEAD 不消耗；错误密钥不能领取。
 - 新链接撤销旧链接，不要多终端同时生成。不要预先打开链接；自动重试或订阅刷新会失败。
 - 领取后保存为本地配置。合并本地环境文件与服务文件均存在的节点，优先使用 NaiveProxy，仍输出上述 mixed JSON。
-- 取消当前链接：`sudo systemctl stop pixelcat-once.service`。
+- 取消当前链接：systemd 执行 `sudo systemctl stop pixelcat-once.service`；Alpine/OpenRC 执行 `start-stop-daemon --stop --pidfile /run/pixelcat-once.pid`。
 
 ### 服务行为与限制
 
@@ -140,6 +146,8 @@ https://proxy.example.com:443/pixelcat-once/<随机密钥>
 
 ## 维护、更新与卸载
 
+systemd 系统：
+
 ```bash
 systemctl status pixelcat-naiveproxy --no-pager
 systemctl status pixelcat-hysteria2 --no-pager
@@ -148,6 +156,18 @@ journalctl -u pixelcat-naiveproxy -f
 journalctl -u pixelcat-hysteria2 -f
 systemctl restart pixelcat-naiveproxy
 systemctl restart pixelcat-hysteria2
+```
+
+Alpine Linux (OpenRC)：
+
+```sh
+rc-service pixelcat-naiveproxy status
+rc-service pixelcat-hysteria2 status
+rc-service pixelcat-hysteria2-hop status
+tail -f /var/log/pixelcat-naiveproxy.log
+tail -f /var/log/pixelcat-hysteria2.log
+rc-service pixelcat-naiveproxy restart
+rc-service pixelcat-hysteria2 restart
 ```
 
 | 数据 | 路径 |

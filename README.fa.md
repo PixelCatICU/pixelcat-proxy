@@ -15,7 +15,7 @@
 - BBR، کیفیت IP، دسترسی سرویس‌های پخش و مسیر بازگشت.
 - لینک HTTPS تصادفی با اعتبار محدود و حداکثر یک دریافت.
 
-به Linux، Bash، systemd و root یا sudo نیاز است؛ amd64 و arm64 پشتیبانی می‌شوند. Debian، Ubuntu و خانواده RHEL / Fedora همراه systemd مناسب‌اند. Alpine معمولی با OpenRC برای مدیریت سرویس‌ها مناسب نیست. لینک یک‌بارمصرف به Python 3.7+، فایل `one_time_link.py` از پروژه کامل و سرویس فعال PixelCat Caddy HTTPS نیاز دارد.
+به Linux، systemd یا OpenRC (Alpine Linux) و root یا sudo نیاز است؛ amd64 و arm64 پشتیبانی می‌شوند. توزیع‌های Debian، Ubuntu، خانواده RHEL / Fedora با systemd و Alpine Linux با OpenRC پشتیبانی می‌شوند. نصب‌کننده `install.sh` با POSIX `sh` سازگار است و در Alpine به‌طور خودکار `bash`، `curl` و `tar` را نصب می‌کند. لینک یک‌بارمصرف به Python 3.7+، فایل `one_time_link.py` از پروژه کامل و سرویس فعال PixelCat Caddy HTTPS نیاز دارد.
 
 رکورد A/AAAA را به سرور وصل و پورت‌ها را در فایروال سیستم و ابر باز کنید:
 
@@ -32,6 +32,12 @@ TCP و UDP می‌توانند دامنه و شماره پورت یکسان دا
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/install.sh | bash -s -- --lang fa
+```
+
+Alpine Linux (در صورت نبود Bash می‌توانید با POSIX `sh` اجرا کنید؛ `bash`، `curl` و `tar` خودکار نصب می‌شوند):
+
+```sh
+wget -qO- https://raw.githubusercontent.com/PixelCatICU/pixelcat-proxy/main/install.sh | sh -s -- --lang fa
 ```
 
 پروژه کامل در `/opt/pixelcat/pixelcat-naiveproxy` دریافت می‌شود، `.env*` موجود حفظ می‌شود و منو باز می‌شود.
@@ -119,7 +125,7 @@ cd /opt/pixelcat/pixelcat-naiveproxy
 - لینک جدید قبلی را لغو می‌کند؛ هم‌زمان در چند ترمینال تولید نکنید.
 - نتیجه را محلی ذخیره کنید. لینک را پیش‌نمایش نکنید؛ تلاش مجدد یا تازه‌سازی اشتراک شکست می‌خورد.
 - گره‌های دارای فایل محیط و سرویس ادغام می‌شوند؛ NaiveProxy اولویت دارد. خروجی همان mixed JSON است.
-- لغو: `sudo systemctl stop pixelcat-once.service`.
+- لغو: `sudo systemctl stop pixelcat-once.service` (در systemd) یا `start-stop-daemon --stop --pidfile /run/pixelcat-once.pid` (در Alpine/OpenRC).
 
 ### رفتار سرویس
 
@@ -131,6 +137,8 @@ Caddyfile اعتبارسنجی و پشتیبان‌گیری می‌شود و Cad
 
 ## نگهداری و حذف
 
+در systemd:
+
 ```bash
 systemctl status pixelcat-naiveproxy --no-pager
 systemctl status pixelcat-hysteria2 --no-pager
@@ -139,6 +147,18 @@ journalctl -u pixelcat-naiveproxy -f
 journalctl -u pixelcat-hysteria2 -f
 systemctl restart pixelcat-naiveproxy
 systemctl restart pixelcat-hysteria2
+```
+
+در Alpine Linux (OpenRC):
+
+```sh
+rc-service pixelcat-naiveproxy status
+rc-service pixelcat-hysteria2 status
+rc-service pixelcat-hysteria2-hop status
+tail -f /var/log/pixelcat-naiveproxy.log
+tail -f /var/log/pixelcat-hysteria2.log
+rc-service pixelcat-naiveproxy restart
+rc-service pixelcat-hysteria2 restart
 ```
 
 | داده | مسیر |

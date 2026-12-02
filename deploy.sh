@@ -57,6 +57,12 @@ HY2_RELEASE_BASE_URL="${HY2_RELEASE_BASE_URL:-https://github.com/HyNetworks/hyst
 HY2_DEFAULT_HOP_RANGE="20000-50000"
 HY2_DEFAULT_MASQUERADE_URL="https://www.bing.com"
 
+INIT_SYSTEM="${INIT_SYSTEM:-}"
+OPENRC_DIR="${OPENRC_DIR:-/etc/init.d}"
+OPENRC_LOG_DIR="${OPENRC_LOG_DIR:-/var/log}"
+OPENRC_RUN_DIR="${OPENRC_RUN_DIR:-/run}"
+ONCE_SERVICE_NAME="pixelcat-once"
+
 if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ -t 2 ]; }; then
   C_RESET=$'\033[0m'
   C_BOLD=$'\033[1m'
@@ -186,9 +192,9 @@ msg() {
     ru:export_qr_prompt) printf 'Показать QR-код в терминале (содержит пароль)? [y/N]: ' ;;
     fa:export_qr_prompt) printf 'نمایش کد QR در ترمینال (شامل گذرواژه)؟ [y/N]: ' ;;
     *:export_qr_prompt) printf '是否在终端显示分享二维码（含密码，注意防窥）?[y/N]: ' ;;
-    ru:export_qr_hint) printf 'Установите qrencode для отображения QR-кода в терминале (apt/dnf install qrencode).' ;;
-    fa:export_qr_hint) printf 'برای نمایش کد QR در ترمینال بسته qrencode را نصب کنید (apt/dnf install qrencode).' ;;
-    *:export_qr_hint) printf '提示: 安装 qrencode 后可在终端直接显示二维码 (apt/dnf install qrencode)。' ;;
+    ru:export_qr_hint) printf 'Установите qrencode для отображения QR-кода в терминале (apt/dnf install qrencode, Alpine: apk add qrencode).' ;;
+    fa:export_qr_hint) printf 'برای نمایش کد QR در ترمینال بسته qrencode را نصب کنید (apt/dnf install qrencode یا apk add qrencode).' ;;
+    *:export_qr_hint) printf '提示: 安装 qrencode 后可在终端直接显示二维码 (apt/dnf install qrencode 或 apk add qrencode)。' ;;
     ru:export_saved_hint) printf 'Сохраните JSON ниже в config.json для импорта в sing-box.' ;;
     fa:export_saved_hint) printf 'JSON زیر را در config.json ذخیره و در sing-box وارد کنید.' ;;
     *:export_saved_hint) printf '将下方完整 JSON 保存为 config.json 即可导入 sing-box 使用。' ;;
@@ -236,8 +242,12 @@ localize_runtime() {
     fa:正在安装基础依赖...) printf 'در حال نصب وابستگی‌های اصلی...' ;;
     ru:正在启动\ PixelCat\ NaiveProxy\ systemd\ 服务...) printf 'Запуск службы PixelCat NaiveProxy systemd...' ;;
     fa:正在启动\ PixelCat\ NaiveProxy\ systemd\ 服务...) printf 'در حال اجرای سرویس systemd برای PixelCat NaiveProxy...' ;;
+    ru:正在启动\ PixelCat\ NaiveProxy\ OpenRC\ 服务...) printf 'Запуск службы PixelCat NaiveProxy OpenRC...' ;;
+    fa:正在启动\ PixelCat\ NaiveProxy\ OpenRC\ 服务...) printf 'در حال اجرای سرویس OpenRC برای PixelCat NaiveProxy...' ;;
     ru:正在启动\ Hysteria2\ systemd\ 服务...) printf 'Запуск службы Hysteria2 systemd...' ;;
     fa:正在启动\ Hysteria2\ systemd\ 服务...) printf 'در حال اجرای سرویس systemd برای Hysteria2...' ;;
+    ru:正在启动\ Hysteria2\ OpenRC\ 服务...) printf 'Запуск службы Hysteria2 OpenRC...' ;;
+    fa:正在启动\ Hysteria2\ OpenRC\ 服务...) printf 'در حال اجرای سرویس OpenRC برای Hysteria2...' ;;
     ru:部署完成。) printf 'Развёртывание завершено.' ;;
     fa:部署完成。) printf 'راه‌اندازی کامل شد.' ;;
     ru:Hysteria2\ 部署完成。) printf 'Развёртывание Hysteria2 завершено.' ;;
@@ -302,6 +312,10 @@ localize_runtime() {
     fa:正在移除\ NaiveProxy\ 转发配置...) printf 'در حال حذف پیکربندی NaiveProxy...' ;;
     ru:正在停止并删除\ Hysteria2\ systemd\ 服务...) printf 'Остановка и удаление службы Hysteria2 systemd...' ;;
     fa:正在停止并删除\ Hysteria2\ systemd\ 服务...) printf 'در حال توقف و حذف سرویس systemd مربوط به Hysteria2...' ;;
+    ru:正在停止并删除\ Hysteria2\ OpenRC\ 服务...) printf 'Остановка и удаление службы Hysteria2 OpenRC...' ;;
+    fa:正在停止并删除\ Hysteria2\ OpenRC\ 服务...) printf 'در حال توقف و حذف سرویس OpenRC مربوط به Hysteria2...' ;;
+    ru:检测到\ Alpine\ Linux,尝试通过\ apk\ 安装\ Go...) printf 'Обнаружен Alpine Linux, попытка установки Go через apk...' ;;
+    fa:检测到\ Alpine\ Linux,尝试通过\ apk\ 安装\ Go...) printf 'سیستم Alpine Linux شناسایی شد، در حال تلاش برای نصب Go از طریق apk...' ;;
     ru:已生成双协议配置,按要求未启动服务。) printf 'Конфигурации обоих протоколов созданы; службы не запущены по запросу.' ;;
     fa:已生成双协议配置,按要求未启动服务。) printf 'پیکربندی هر دو پروتکل ساخته شد؛ طبق درخواست سرویس‌ها اجرا نشدند.' ;;
     ru:检测到\ .env\ 或\ .env.hysteria2\ 已存在,是否覆盖?[y/N]:*) printf 'Найдены существующие .env / .env.hysteria2. Перезаписать? [y/N]: ' ;;
@@ -348,9 +362,9 @@ ui_step_progress() {
 
 get_service_state() {
   local svc="$1" unit_file="$2"
-  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$svc" 2>/dev/null; then
+  if service_is_active "$svc"; then
     printf 'active'
-  elif [ -f "$unit_file" ]; then
+  elif service_is_installed "$svc" "$unit_file"; then
     printf 'inactive'
   else
     printf 'not-installed'
@@ -403,15 +417,28 @@ get_cert_days_left() {
   command -v openssl >/dev/null 2>&1 || return 1
   # Avoid sudo prompts when rendering dashboard as non-root.
   if [ -r "$DATA_DIR/caddy/certificates" ]; then
-    cert="$(find "$DATA_DIR/caddy/certificates" -path "*/$domain/${domain}.crt" -type f -print -quit 2>/dev/null || true)"
+    cert="$(find "$DATA_DIR/caddy/certificates" -path "*/$domain/${domain}.crt" -type f 2>/dev/null | head -n 1 || true)"
   fi
   if [ -z "$cert" ] && [ -r "$HY2_DATA_DIR/acme" ]; then
-    cert="$(find "$HY2_DATA_DIR/acme" -name "*.crt" -type f -print -quit 2>/dev/null || true)"
+    cert="$(find "$HY2_DATA_DIR/acme" -name "*.crt" -type f 2>/dev/null | head -n 1 || true)"
   fi
   [ -n "$cert" ] && [ -r "$cert" ] || return 1
   enddate="$(openssl x509 -enddate -noout -in "$cert" 2>/dev/null | sed 's/^notAfter=//' || true)"
   [ -n "$enddate" ] || return 1
   end_ts="$(date -d "$enddate" +%s 2>/dev/null || true)"
+  if [ -z "$end_ts" ] && command -v python3 >/dev/null 2>&1; then
+    end_ts="$(python3 -c '
+import calendar, datetime, sys
+s = sys.argv[1].strip()
+for fmt in ("%b %d %H:%M:%S %Y %Z", "%Y-%m-%d %H:%M:%S %Z"):
+    try:
+        dt = datetime.datetime.strptime(s, fmt)
+        print(calendar.timegm(dt.timetuple()))
+        break
+    except ValueError:
+        pass
+' "$enddate" 2>/dev/null || true)"
+  fi
   now_ts="$(date +%s)"
   if [ -n "$end_ts" ]; then
     printf '%s' "$(((end_ts - now_ts) / 86400))"
@@ -1073,10 +1100,163 @@ need_linux() {
   fi
 }
 
-need_systemd() {
-  if ! command -v systemctl >/dev/null 2>&1; then
-    echo "直装模式需要 systemd,但当前系统没有 systemctl。" >&2
+detect_init_system() {
+  case "${INIT_SYSTEM:-}" in
+    systemd|openrc)
+      printf '%s' "$INIT_SYSTEM"
+      return 0
+      ;;
+  esac
+  if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+    printf 'systemd'
+    return 0
+  fi
+  if command -v rc-service >/dev/null 2>&1 && command -v rc-update >/dev/null 2>&1; then
+    printf 'openrc'
+    return 0
+  fi
+  if command -v systemctl >/dev/null 2>&1; then
+    printf 'systemd'
+    return 0
+  fi
+  return 1
+}
+
+is_openrc() {
+  [ "$(detect_init_system 2>/dev/null || true)" = "openrc" ]
+}
+
+need_init_system() {
+  local detected
+  detected="$(detect_init_system 2>/dev/null || true)"
+  if [ -z "$detected" ]; then
+    echo "直装模式需要 systemd 或 OpenRC (Alpine Linux),但当前系统均未检测到。" >&2
     exit 1
+  fi
+  INIT_SYSTEM="$detected"
+}
+
+need_systemd() {
+  need_init_system
+}
+
+service_file_for() {
+  local svc="$1" systemd_file="$2"
+  if is_openrc; then
+    printf '%s/%s' "$OPENRC_DIR" "$svc"
+  else
+    printf '%s' "$systemd_file"
+  fi
+}
+
+service_is_active() {
+  local svc="$1"
+  if is_openrc; then
+    command -v rc-service >/dev/null 2>&1 && rc-service "$svc" status >/dev/null 2>&1
+  else
+    command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$svc" 2>/dev/null
+  fi
+}
+
+service_is_installed() {
+  local svc="$1" systemd_file="$2"
+  if is_openrc; then
+    [ -f "$OPENRC_DIR/$svc" ]
+  else
+    [ -f "$systemd_file" ]
+  fi
+}
+
+enable_and_restart_service() {
+  local svc="$1"
+  if is_openrc; then
+    run_as_root rc-update add "$svc" default >/dev/null 2>&1 || true
+    if service_is_active "$svc"; then
+      run_as_root rc-service "$svc" restart
+    else
+      run_as_root rc-service "$svc" start
+    fi
+  else
+    run_as_root systemctl daemon-reload
+    run_as_root systemctl enable "$svc" >/dev/null
+    if systemctl is-active --quiet "$svc"; then
+      run_as_root systemctl restart "$svc"
+    else
+      run_as_root systemctl start "$svc"
+    fi
+  fi
+}
+
+restart_service() {
+  local svc="$1"
+  if is_openrc; then
+    run_as_root rc-service "$svc" restart
+  else
+    run_as_root systemctl restart "$svc"
+  fi
+}
+
+stop_service() {
+  local svc="$1"
+  if is_openrc; then
+    run_as_root rc-service "$svc" stop >/dev/null 2>&1 || true
+  else
+    run_as_root systemctl stop "$svc" >/dev/null 2>&1 || true
+  fi
+}
+
+disable_and_remove_service() {
+  local svc="$1" systemd_file="$2"
+  if is_openrc; then
+    run_as_root rc-service "$svc" stop >/dev/null 2>&1 || true
+    run_as_root rc-update del "$svc" default >/dev/null 2>&1 || true
+    run_as_root rm -f "$OPENRC_DIR/$svc" "$OPENRC_RUN_DIR/${svc}.pid"
+  else
+    run_as_root systemctl disable --now "$svc" >/dev/null 2>&1 || true
+    run_as_root rm -f "$systemd_file"
+  fi
+}
+
+service_status_hint() {
+  local svc="$1"
+  if is_openrc; then
+    printf 'rc-service %s status' "$svc"
+  else
+    printf 'systemctl status %s --no-pager' "$svc"
+  fi
+}
+
+service_log_hint() {
+  local svc="$1"
+  if is_openrc; then
+    printf 'tail -f %s/%s.log' "$OPENRC_LOG_DIR" "$svc"
+  else
+    printf 'journalctl -u %s -f' "$svc"
+  fi
+}
+
+grant_net_bind_cap() {
+  local bin_path="$1"
+  is_openrc || return 0
+  if ! command -v setcap >/dev/null 2>&1 && command -v apk >/dev/null 2>&1; then
+    run_as_root apk add --no-cache libcap
+  fi
+  if ! command -v setcap >/dev/null 2>&1; then
+    warn "未找到 setcap (libcap),非 root 服务可能无法绑定 80/443 等特权端口。"
+    return 1
+  fi
+  if ! run_as_root setcap 'cap_net_bind_service=+ep' "$bin_path"; then
+    warn "为 $bin_path 设置 cap_net_bind_service 失败,非 root 服务可能无法绑定特权端口。"
+    return 1
+  fi
+}
+
+apply_sysctl_file() {
+  local conf="$1"
+  if sysctl --help 2>&1 | grep -Fq -- '--system'; then
+    run_as_root sysctl --system >/dev/null
+  else
+    run_as_root sysctl -p "$conf" >/dev/null
   fi
 }
 
@@ -1284,7 +1464,7 @@ install_base_packages() {
       fi
       ;;
     *alpine*)
-      run_as_root apk add --no-cache ca-certificates curl tar gzip shadow
+      run_as_root apk add --no-cache ca-certificates curl tar gzip shadow libcap openssl
       ;;
     *)
       error "暂不支持自动安装依赖的系统:${PRETTY_NAME:-unknown}"
@@ -1404,6 +1584,19 @@ select_or_install_go() {
     return
   fi
 
+  if [ -f /etc/alpine-release ] && command -v apk >/dev/null 2>&1; then
+    echo
+    info "检测到 Alpine Linux,尝试通过 apk 安装 Go..."
+    run_as_root apk add --no-cache go
+    if command -v go >/dev/null 2>&1 && go_version_ok "$(command -v go)"; then
+      GO_BIN="$(command -v go)"
+      return
+    fi
+    error "Alpine 软件源中的 Go 版本低于 1.26,且官方 glibc 二进制无法直接在 Alpine musl 上运行。"
+    error "请使用预编译的 PixelCat Caddy(默认模式),或在更新的 Alpine 源中安装 Go 1.26+。"
+    exit 1
+  fi
+
   local go_arch go_version url tmp_dir tarball extract_dir
   go_arch="$(linux_arch)"
 
@@ -1457,7 +1650,7 @@ build_caddy() {
 
   echo
   info "正在编译 PixelCat Caddy:$CADDY_VERSION"
-  env XCADDY_WHICH_GO="$GO_BIN" "$XCADDY_BIN" build \
+  env CGO_ENABLED=0 XCADDY_WHICH_GO="$GO_BIN" "$XCADDY_BIN" build \
     "$CADDY_VERSION" \
     --output "$tmp_bin" \
     --with "github.com/caddyserver/forwardproxy=github.com/klzgrad/forwardproxy@$CADDY_FORWARDPROXY_REF"
@@ -1494,7 +1687,11 @@ ensure_service_user() {
 }
 
 caddy_service_exists() {
-  systemctl list-unit-files "${SERVICE_NAME}.service" >/dev/null 2>&1 || [ -f "$SERVICE_FILE" ]
+  if is_openrc; then
+    [ -f "$OPENRC_DIR/$SERVICE_NAME" ]
+  else
+    systemctl list-unit-files "${SERVICE_NAME}.service" >/dev/null 2>&1 || [ -f "$SERVICE_FILE" ]
+  fi
 }
 
 ensure_caddy_runtime() {
@@ -1517,18 +1714,16 @@ ensure_caddy_runtime() {
 
 start_caddy_service() {
   echo
-  info "正在启动 PixelCat NaiveProxy systemd 服务..."
-  run_as_root systemctl daemon-reload
-  run_as_root systemctl enable "$SERVICE_NAME" >/dev/null
-  if systemctl is-active --quiet "$SERVICE_NAME"; then
-    run_as_root systemctl restart "$SERVICE_NAME"
+  if is_openrc; then
+    info "正在启动 PixelCat NaiveProxy OpenRC 服务..."
   else
-    run_as_root systemctl start "$SERVICE_NAME"
+    info "正在启动 PixelCat NaiveProxy systemd 服务..."
   fi
+  enable_and_restart_service "$SERVICE_NAME"
 }
 
 stop_caddy_service() {
-  run_as_root systemctl stop "$SERVICE_NAME" >/dev/null 2>&1 || true
+  stop_service "$SERVICE_NAME"
 }
 
 caddyfile_mentions_domain() {
@@ -1565,7 +1760,7 @@ ensure_caddy_for_certificates() {
     return 0
   fi
 
-  if systemctl is-active --quiet "$SERVICE_NAME"; then
+  if service_is_active "$SERVICE_NAME"; then
     was_active="true"
   fi
 
@@ -1672,6 +1867,49 @@ write_caddyfile() {
 }
 
 write_service() {
+  if is_openrc; then
+    local openrc_file="$OPENRC_DIR/$SERVICE_NAME"
+    grant_net_bind_cap "$CADDY_BIN"
+    cat <<EOF | run_as_root tee "$openrc_file" >/dev/null
+#!/sbin/openrc-run
+description="PixelCat NaiveProxy"
+
+supervisor="supervise-daemon"
+command="$CADDY_BIN"
+command_args="run --config $INSTALL_DIR/Caddyfile --adapter caddyfile"
+command_user="$SERVICE_USER:$SERVICE_GROUP"
+pidfile="$OPENRC_RUN_DIR/${SERVICE_NAME}.pid"
+output_log="$OPENRC_LOG_DIR/${SERVICE_NAME}.log"
+error_log="$OPENRC_LOG_DIR/${SERVICE_NAME}.log"
+respawn_delay=5
+respawn_max=0
+extra_started_commands="reload"
+
+export HOME="$DATA_DIR"
+export XDG_DATA_HOME="$DATA_DIR"
+export XDG_CONFIG_HOME="$DATA_DIR"
+
+depend() {
+  need net
+  after firewall
+  }
+
+start_pre() {
+  checkpath --directory --owner "$SERVICE_USER:$SERVICE_GROUP" --mode 0700 "$DATA_DIR"
+  checkpath --file --owner "$SERVICE_USER:$SERVICE_GROUP" --mode 0640 "\$output_log"
+  ulimit -n 1048576 2>/dev/null || true
+  }
+
+reload() {
+  ebegin "Reloading PixelCat NaiveProxy"
+  "$CADDY_BIN" reload --config "$INSTALL_DIR/Caddyfile" --adapter caddyfile --force
+  eend \$?
+  }
+EOF
+    run_as_root chmod 0755 "$openrc_file"
+    return
+  fi
+
   cat <<EOF | run_as_root tee "$SERVICE_FILE" >/dev/null
 [Unit]
 Description=PixelCat NaiveProxy
@@ -1764,7 +2002,7 @@ EOF
 
 install_stack() {
   need_linux
-  need_systemd
+  need_init_system
   ensure_caddy_runtime
   write_caddyfile true
 
@@ -1780,17 +2018,17 @@ install_stack() {
 
   echo
   success "部署完成。"
-  info "NaiveProxy 服务状态: systemctl status $SERVICE_NAME --no-pager"
+  info "NaiveProxy 服务状态: $(service_status_hint "$SERVICE_NAME")"
   info "代理地址: https://$USERNAME:******@$DOMAIN"
   if [ "$DUAL_INSTALL_MODE" != "true" ]; then
     print_sing_box_config
   fi
-  info "查看日志: journalctl -u $SERVICE_NAME -f"
+  info "查看日志: $(service_log_hint "$SERVICE_NAME")"
 }
 
 uninstall_stack() {
   need_linux
-  need_systemd
+  need_init_system
 
   if [ "$ASSUME_YES" != "true" ]; then
     if [ "$PURGE" = "true" ]; then
@@ -1821,7 +2059,9 @@ uninstall_stack() {
     if [ -f ".env" ]; then
       rm -f .env
     fi
-    if [ ! -f "$SERVICE_FILE" ] && [ ! -f "$HY2_SERVICE_FILE" ] && getent passwd "$SERVICE_USER" >/dev/null 2>&1; then
+    if ! service_is_installed "$SERVICE_NAME" "$SERVICE_FILE" &&
+      ! service_is_installed "$HY2_SERVICE_NAME" "$HY2_SERVICE_FILE" &&
+      getent passwd "$SERVICE_USER" >/dev/null 2>&1; then
       if command -v userdel >/dev/null 2>&1; then
         run_as_root userdel "$SERVICE_USER" >/dev/null 2>&1 || true
       elif command -v deluser >/dev/null 2>&1; then
@@ -1844,7 +2084,7 @@ net.core.default_qdisc=fq
 net.ipv4.tcp_congestion_control=bbr
 EOF
 
-  run_as_root sysctl --system >/dev/null
+  apply_sysctl_file /etc/sysctl.d/99-pixelcat-bbr.conf
 
   echo "当前拥塞控制算法: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || true)"
   echo "当前队列算法: $(sysctl -n net.core.default_qdisc 2>/dev/null || true)"
@@ -2276,7 +2516,7 @@ resolve_hy2_cert_paths() {
   local cert key
   cert="$(run_as_root find "$DATA_DIR/caddy/certificates" \
     -path "*/$HY2_DOMAIN/${HY2_DOMAIN}.crt" \
-    -type f -print -quit 2>/dev/null || true)"
+    -type f 2>/dev/null | head -n 1 || true)"
   key="${cert%.crt}.key"
 
   if [ -n "$cert" ] && run_as_root test -f "$key"; then
@@ -2364,7 +2604,7 @@ write_hop_scripts() {
 
   if command -v nft >/dev/null 2>&1; then
     cat > "$up_script" <<EOF
-#!/usr/bin/env bash
+#!/bin/sh
 set -e
 nft delete table inet pixelcat-hy 2>/dev/null || true
 nft -f - <<NFT
@@ -2377,18 +2617,18 @@ table inet pixelcat-hy {
 NFT
 EOF
     cat > "$down_script" <<'EOF'
-#!/usr/bin/env bash
+#!/bin/sh
 nft delete table inet pixelcat-hy 2>/dev/null || true
 EOF
   else
     cat > "$up_script" <<EOF
-#!/usr/bin/env bash
+#!/bin/sh
 set -e
 iptables -t nat -C PREROUTING -i $iface -p udp --dport $hop_start:$hop_end -j REDIRECT --to-ports $HY2_PORT 2>/dev/null || \\
   iptables -t nat -A PREROUTING -i $iface -p udp --dport $hop_start:$hop_end -j REDIRECT --to-ports $HY2_PORT
 EOF
     cat > "$down_script" <<EOF
-#!/usr/bin/env bash
+#!/bin/sh
 iptables -t nat -D PREROUTING -i $iface -p udp --dport $hop_start:$hop_end -j REDIRECT --to-ports $HY2_PORT 2>/dev/null || true
 EOF
   fi
@@ -2399,6 +2639,33 @@ EOF
 }
 
 write_hop_service() {
+  if is_openrc; then
+    local openrc_file="$OPENRC_DIR/$HY2_HOP_SERVICE_NAME"
+    cat <<EOF | run_as_root tee "$openrc_file" >/dev/null
+#!/sbin/openrc-run
+description="PixelCat Hysteria2 Port Hopping"
+
+depend() {
+  need net
+  after firewall
+  }
+
+start() {
+  ebegin "Starting PixelCat Hysteria2 port hopping"
+  "$HY2_INSTALL_DIR/hop-up.sh"
+  eend \$?
+  }
+
+stop() {
+  ebegin "Stopping PixelCat Hysteria2 port hopping"
+  "$HY2_INSTALL_DIR/hop-down.sh"
+  eend \$?
+  }
+EOF
+    run_as_root chmod 0755 "$openrc_file"
+    return
+  fi
+
   cat <<EOF | run_as_root tee "$HY2_HOP_SERVICE_FILE" >/dev/null
 [Unit]
 Description=PixelCat Hysteria2 Port Hopping
@@ -2417,6 +2684,42 @@ EOF
 }
 
 write_hy2_service() {
+  if is_openrc; then
+    local openrc_file="$OPENRC_DIR/$HY2_SERVICE_NAME"
+    grant_net_bind_cap "$HY2_BIN"
+    {
+      echo "#!/sbin/openrc-run"
+      echo "description=\"PixelCat Hysteria2\""
+      echo
+      echo "supervisor=\"supervise-daemon\""
+      echo "command=\"$HY2_BIN\""
+      echo "command_args=\"server --config $HY2_INSTALL_DIR/config.yaml\""
+      echo "command_user=\"$SERVICE_USER:$SERVICE_GROUP\""
+      echo "directory=\"$HY2_DATA_DIR\""
+      echo "pidfile=\"$OPENRC_RUN_DIR/${HY2_SERVICE_NAME}.pid\""
+      echo "output_log=\"$OPENRC_LOG_DIR/${HY2_SERVICE_NAME}.log\""
+      echo "error_log=\"$OPENRC_LOG_DIR/${HY2_SERVICE_NAME}.log\""
+      echo "respawn_delay=5"
+      echo "respawn_max=0"
+      echo
+      echo "depend() {"
+      echo "  need net"
+      echo "  after firewall"
+      if [ -n "$HY2_HOP_RANGE" ]; then
+        echo "  need $HY2_HOP_SERVICE_NAME"
+      fi
+      echo "  }"
+      echo
+      echo "start_pre() {"
+      echo "  checkpath --directory --owner \"$SERVICE_USER:$SERVICE_GROUP\" --mode 0700 \"$HY2_DATA_DIR\""
+      echo "  checkpath --file --owner \"$SERVICE_USER:$SERVICE_GROUP\" --mode 0640 \"\$output_log\""
+      echo "  ulimit -n 1048576 2>/dev/null || true"
+      echo "  }"
+    } | run_as_root tee "$openrc_file" >/dev/null
+    run_as_root chmod 0755 "$openrc_file"
+    return
+  fi
+
   {
     echo "[Unit]"
     echo "Description=PixelCat Hysteria2"
@@ -2466,7 +2769,7 @@ apply_hysteria2_sysctl() {
 net.core.rmem_max=16777216
 net.core.wmem_max=16777216
 EOF
-  run_as_root sysctl --system >/dev/null
+  apply_sysctl_file /etc/sysctl.d/99-pixelcat-hysteria2.conf
 }
 
 print_hysteria2_client_config() {
@@ -2535,7 +2838,7 @@ EOF
 
 install_hysteria2() {
   need_linux
-  need_systemd
+  need_init_system
   install_base_packages
   install_hop_packages
   ensure_service_user
@@ -2551,10 +2854,9 @@ install_hysteria2() {
     write_hop_scripts
     write_hop_service
   else
-    if [ -f "$HY2_HOP_SERVICE_FILE" ]; then
-      run_as_root systemctl disable --now "$HY2_HOP_SERVICE_NAME" >/dev/null 2>&1 || true
-      run_as_root rm -f "$HY2_HOP_SERVICE_FILE" \
-        "$HY2_INSTALL_DIR/hop-up.sh" "$HY2_INSTALL_DIR/hop-down.sh"
+    if service_is_installed "$HY2_HOP_SERVICE_NAME" "$HY2_HOP_SERVICE_FILE"; then
+      disable_and_remove_service "$HY2_HOP_SERVICE_NAME" "$HY2_HOP_SERVICE_FILE"
+      run_as_root rm -f "$HY2_INSTALL_DIR/hop-up.sh" "$HY2_INSTALL_DIR/hop-down.sh"
     fi
   fi
 
@@ -2570,27 +2872,20 @@ install_hysteria2() {
   fi
 
   echo
-  info "正在启动 Hysteria2 systemd 服务..."
-  run_as_root systemctl daemon-reload
-  if [ -n "$HY2_HOP_RANGE" ]; then
-    run_as_root systemctl enable "$HY2_HOP_SERVICE_NAME" >/dev/null
-    if systemctl is-active --quiet "$HY2_HOP_SERVICE_NAME"; then
-      run_as_root systemctl restart "$HY2_HOP_SERVICE_NAME"
-    else
-      run_as_root systemctl start "$HY2_HOP_SERVICE_NAME"
-    fi
-  fi
-  run_as_root systemctl enable "$HY2_SERVICE_NAME" >/dev/null
-  if systemctl is-active --quiet "$HY2_SERVICE_NAME"; then
-    run_as_root systemctl restart "$HY2_SERVICE_NAME"
+  if is_openrc; then
+    info "正在启动 Hysteria2 OpenRC 服务..."
   else
-    run_as_root systemctl start "$HY2_SERVICE_NAME"
+    info "正在启动 Hysteria2 systemd 服务..."
   fi
+  if [ -n "$HY2_HOP_RANGE" ]; then
+    enable_and_restart_service "$HY2_HOP_SERVICE_NAME"
+  fi
+  enable_and_restart_service "$HY2_SERVICE_NAME"
 
   echo
   success "Hysteria2 部署完成。"
-  info "服务状态: systemctl status $HY2_SERVICE_NAME --no-pager"
-  info "查看日志: journalctl -u $HY2_SERVICE_NAME -f"
+  info "服务状态: $(service_status_hint "$HY2_SERVICE_NAME")"
+  info "查看日志: $(service_log_hint "$HY2_SERVICE_NAME")"
   if [ -n "$HY2_HOP_RANGE" ]; then
     info "端口跳跃: $HY2_HOP_RANGE/udp → :$HY2_PORT/udp(网卡:$HY2_HOP_IFACE)"
   fi
@@ -2607,7 +2902,7 @@ install_hysteria2() {
 
 uninstall_hysteria2() {
   need_linux
-  need_systemd
+  need_init_system
 
   if [ "$ASSUME_YES" != "true" ]; then
     if [ "$PURGE" = "true" ]; then
@@ -2622,11 +2917,16 @@ uninstall_hysteria2() {
   fi
 
   echo
-  info "正在停止并删除 Hysteria2 systemd 服务..."
-  run_as_root systemctl disable --now "$HY2_SERVICE_NAME" >/dev/null 2>&1 || true
-  run_as_root systemctl disable --now "$HY2_HOP_SERVICE_NAME" >/dev/null 2>&1 || true
-  run_as_root rm -f "$HY2_SERVICE_FILE" "$HY2_HOP_SERVICE_FILE"
-  run_as_root systemctl daemon-reload
+  if is_openrc; then
+    info "正在停止并删除 Hysteria2 OpenRC 服务..."
+  else
+    info "正在停止并删除 Hysteria2 systemd 服务..."
+  fi
+  disable_and_remove_service "$HY2_SERVICE_NAME" "$HY2_SERVICE_FILE"
+  disable_and_remove_service "$HY2_HOP_SERVICE_NAME" "$HY2_HOP_SERVICE_FILE"
+  if ! is_openrc; then
+    run_as_root systemctl daemon-reload
+  fi
   run_as_root rm -f "$HY2_BIN"
   run_as_root rm -f /etc/sysctl.d/99-pixelcat-hysteria2.conf
 
@@ -2635,7 +2935,7 @@ uninstall_hysteria2() {
     if [ -f ".env.hysteria2" ]; then
       rm -f .env.hysteria2
     fi
-    if [ ! -f "$SERVICE_FILE" ] && getent passwd "$SERVICE_USER" >/dev/null 2>&1; then
+    if ! service_is_installed "$SERVICE_NAME" "$SERVICE_FILE" && getent passwd "$SERVICE_USER" >/dev/null 2>&1; then
       if command -v userdel >/dev/null 2>&1; then
         run_as_root userdel "$SERVICE_USER" >/dev/null 2>&1 || true
       elif command -v deluser >/dev/null 2>&1; then
@@ -2896,9 +3196,49 @@ MENU
   done
 }
 
+stop_once_service() {
+  if is_openrc; then
+    run_as_root start-stop-daemon --stop --quiet --retry=TERM/5/KILL/2 \
+      --pidfile "$OPENRC_RUN_DIR/${ONCE_SERVICE_NAME}.pid" >/dev/null 2>&1 || true
+    run_as_root rm -f "$OPENRC_RUN_DIR/${ONCE_SERVICE_NAME}.pid"
+  else
+    run_as_root systemctl stop pixelcat-once.service 2>/dev/null || true
+    run_as_root systemctl reset-failed pixelcat-once.service 2>/dev/null || true
+  fi
+}
+
+start_once_service() {
+  local state="$1"
+  if is_openrc; then
+    run_as_root mkdir -p "$OPENRC_RUN_DIR"
+    run_as_root start-stop-daemon --start --background --make-pidfile \
+      --pidfile "$OPENRC_RUN_DIR/${ONCE_SERVICE_NAME}.pid" \
+      --user "$SERVICE_USER:$SERVICE_GROUP" \
+      --exec /usr/bin/env -- python3 /usr/local/bin/pixelcat-one-time-link.py serve "$state"
+  else
+    run_as_root systemd-run --quiet --collect --unit=pixelcat-once \
+      --property="User=$SERVICE_USER" --property="Group=$SERVICE_GROUP" \
+      --property="RuntimeMaxSec=$LINK_TTL" --property=NoNewPrivileges=yes \
+      --property=ProtectSystem=strict --property=ProtectHome=yes \
+      --property="ReadWritePaths=$DATA_DIR" \
+      --property="ExecStopPost=/usr/bin/rm -f $state" \
+      /usr/bin/env python3 /usr/local/bin/pixelcat-one-time-link.py serve "$state"
+  fi
+}
+
+is_once_service_active() {
+  if is_openrc; then
+    local pidfile="$OPENRC_RUN_DIR/${ONCE_SERVICE_NAME}.pid" pid=""
+    pid="$(run_as_root cat "$pidfile" 2>/dev/null || true)"
+    [ -n "$pid" ] && run_as_root kill -0 "$pid" 2>/dev/null
+  else
+    run_as_root systemctl is-active --quiet pixelcat-once.service
+  fi
+}
+
 generate_one_time_link() {
   need_linux
-  need_systemd
+  need_init_system
   local helper state staged backup token key value link_host
   helper="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/one_time_link.py"
   if ! command -v python3 >/dev/null || [ ! -f "$helper" ]; then
@@ -2935,29 +3275,22 @@ generate_one_time_link() {
     run_as_root rm -f "$staged"
     return 1
   fi
-  run_as_root systemctl stop pixelcat-once.service 2>/dev/null || true
-  run_as_root systemctl reset-failed pixelcat-once.service 2>/dev/null || true
+  stop_once_service
   run_as_root python3 -c 'import socket; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(("127.0.0.1",18765)); s.close()'
   run_as_root rm -f "$state"
   token="$(
     {
-      if [ -n "$DOMAIN" ] && [ -n "$USERNAME" ] && [ -n "$PASSWORD" ] && run_as_root test -f "$SERVICE_FILE"; then
+      if [ -n "$DOMAIN" ] && [ -n "$USERNAME" ] && [ -n "$PASSWORD" ] && service_is_installed "$SERVICE_NAME" "$SERVICE_FILE"; then
         HTTPS_PORT="${HTTPS_PORT:-443}" print_sing_box_config
       fi
-      if [ -n "$HY2_DOMAIN" ] && [ -n "$HY2_PASSWORD" ] && run_as_root test -f "$HY2_SERVICE_FILE"; then
+      if [ -n "$HY2_DOMAIN" ] && [ -n "$HY2_PASSWORD" ] && service_is_installed "$HY2_SERVICE_NAME" "$HY2_SERVICE_FILE"; then
         HY2_PORT="${HY2_PORT:-443}" HY2_UP_MBPS="${HY2_UP_MBPS:-0}" HY2_DOWN_MBPS="${HY2_DOWN_MBPS:-0}" print_hysteria2_client_config
       fi
     } | run_as_root python3 "$helper" prepare "$state" --ttl "$LINK_TTL"
   )"
   run_as_root chown "$SERVICE_USER:$SERVICE_GROUP" "$state"
   run_as_root install -m 0755 "$helper" /usr/local/bin/pixelcat-one-time-link.py
-  run_as_root systemd-run --quiet --collect --unit=pixelcat-once \
-    --property="User=$SERVICE_USER" --property="Group=$SERVICE_GROUP" \
-    --property="RuntimeMaxSec=$LINK_TTL" --property=NoNewPrivileges=yes \
-    --property=ProtectSystem=strict --property=ProtectHome=yes \
-    --property="ReadWritePaths=$DATA_DIR" \
-    --property="ExecStopPost=/usr/bin/rm -f $state" \
-    /usr/bin/env python3 /usr/local/bin/pixelcat-one-time-link.py serve "$state"
+  start_once_service "$state"
   # Wait for binding without requesting (and consuming) the actual link.
   if ! run_as_root python3 -c 'import socket,time
 for i in range(30):
@@ -2965,19 +3298,23 @@ for i in range(30):
   s=socket.create_connection(("127.0.0.1",18765),.2); s.close(); break
  except OSError: time.sleep(.1)
 else: raise SystemExit("One-time service did not start")'; then
-    run_as_root systemctl stop pixelcat-once.service || true
+    stop_once_service
+    run_as_root rm -f "$state"
     return 1
   fi
-  if ! run_as_root systemctl is-active --quiet pixelcat-once.service; then
+  if ! is_once_service_active; then
+    stop_once_service
+    run_as_root rm -f "$state"
     error 'One-time delivery service failed to start.'
     return 1
   fi
   run_as_root cp -p "$INSTALL_DIR/Caddyfile" "$backup"
   run_as_root install -o root -g "$SERVICE_GROUP" -m 0640 "$staged" "$INSTALL_DIR/Caddyfile"
-  if ! run_as_root systemctl restart "$SERVICE_NAME"; then
+  if ! restart_service "$SERVICE_NAME"; then
     run_as_root cp -p "$backup" "$INSTALL_DIR/Caddyfile"
-    run_as_root systemctl restart "$SERVICE_NAME" || true
-    run_as_root systemctl stop pixelcat-once.service || true
+    restart_service "$SERVICE_NAME" || true
+    stop_once_service
+    run_as_root rm -f "$state"
     return 1
   fi
   run_as_root rm -f "$staged" "$backup"
@@ -3337,7 +3674,7 @@ do_install_all() {
 do_uninstall_all() {
   local ans prev_yes="$ASSUME_YES"
   need_linux
-  need_systemd
+  need_init_system
 
   if [ "$ASSUME_YES" != "true" ]; then
     read -r -p "$(color_prompt "$(msg confirm_uninstall_all)")" ans
