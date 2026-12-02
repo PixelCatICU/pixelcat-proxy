@@ -194,6 +194,10 @@ write_hy2_service
             naive_text = naive_init.read_text()
             self.assertIn('#!/sbin/openrc-run', naive_text)
             self.assertIn('supervisor="supervise-daemon"', naive_text)
+            self.assertIn(
+                'supervise_daemon_args="-e HOME=/var/lib/pixelcat-naiveproxy -e XDG_DATA_HOME=/var/lib/pixelcat-naiveproxy -e XDG_CONFIG_HOME=/var/lib/pixelcat-naiveproxy"',
+                naive_text,
+            )
             self.assertIn('export HOME="/var/lib/pixelcat-naiveproxy"', naive_text)
             self.assertIn('export XDG_DATA_HOME="/var/lib/pixelcat-naiveproxy"', naive_text)
             self.assertIn('export XDG_CONFIG_HOME="/var/lib/pixelcat-naiveproxy"', naive_text)
@@ -390,6 +394,35 @@ write_hop_scripts
                 self.assertTrue(down_text.startswith('#!/bin/sh\n'))
                 subprocess.run(['sh', '-n', str(inst_dir / 'hop-up.sh')], check=True)
                 subprocess.run(['sh', '-n', str(inst_dir / 'hop-down.sh')], check=True)
+
+    def test_resolve_hy2_cert_paths_supports_xdg_and_local_share_fallback(self):
+        func = extract_function('resolve_hy2_cert_paths')
+        for rel_base in ('caddy/certificates', '.local/share/caddy/certificates'):
+            with self.subTest(rel_base=rel_base), tempfile.TemporaryDirectory() as temp:
+                tmp = Path(temp)
+                cert_dir = tmp / 'data' / rel_base / 'acme' / 'ard.dht.ai'
+                cert_dir.mkdir(parents=True)
+                crt = cert_dir / 'ard.dht.ai.crt'
+                key = cert_dir / 'ard.dht.ai.key'
+                crt.write_text('cert')
+                key.write_text('key')
+
+                script = f'''
+set -Eeuo pipefail
+run_as_root() {{ "$@"; }}
+DATA_DIR="{tmp / 'data'}"
+HY2_DOMAIN="ard.dht.ai"
+{func}
+resolve_hy2_cert_paths
+printf '%s|%s|%s\\n' "$HY2_USE_ACME" "$HY2_CERT_FILE" "$HY2_KEY_FILE"
+'''
+                res = subprocess.run(
+                    ['bash', '-c', script],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(res.stdout.strip(), f'false|{crt}|{key}')
 
 
 if __name__ == '__main__':

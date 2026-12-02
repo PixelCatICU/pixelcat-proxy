@@ -419,6 +419,9 @@ get_cert_days_left() {
   if [ -r "$DATA_DIR/caddy/certificates" ]; then
     cert="$(find "$DATA_DIR/caddy/certificates" -path "*/$domain/${domain}.crt" -type f 2>/dev/null | head -n 1 || true)"
   fi
+  if [ -z "$cert" ] && [ -r "$DATA_DIR/.local/share/caddy/certificates" ]; then
+    cert="$(find "$DATA_DIR/.local/share/caddy/certificates" -path "*/$domain/${domain}.crt" -type f 2>/dev/null | head -n 1 || true)"
+  fi
   if [ -z "$cert" ] && [ -r "$HY2_DATA_DIR/acme" ]; then
     cert="$(find "$HY2_DATA_DIR/acme" -name "*.crt" -type f 2>/dev/null | head -n 1 || true)"
   fi
@@ -1784,6 +1787,7 @@ ensure_caddy_for_certificates() {
     else
       error "没有找到 $HY2_DOMAIN 的 Caddy 证书,且 Caddy 服务原本已在运行。"
       error "为避免打断现有服务,脚本不会停止 Caddy 释放 443/tcp。请先确认 Caddy 已签出该域名证书,或手动停用占用 443/tcp 的服务后重试。"
+      info "查看日志: $(service_log_hint "$SERVICE_NAME")"
       exit 1
     fi
   elif [ "$wrote_helper" = "true" ]; then
@@ -1878,6 +1882,7 @@ supervisor="supervise-daemon"
 command="$CADDY_BIN"
 command_args="run --config $INSTALL_DIR/Caddyfile --adapter caddyfile"
 command_user="$SERVICE_USER:$SERVICE_GROUP"
+supervise_daemon_args="-e HOME=$DATA_DIR -e XDG_DATA_HOME=$DATA_DIR -e XDG_CONFIG_HOME=$DATA_DIR"
 pidfile="$OPENRC_RUN_DIR/${SERVICE_NAME}.pid"
 output_log="$OPENRC_LOG_DIR/${SERVICE_NAME}.log"
 error_log="$OPENRC_LOG_DIR/${SERVICE_NAME}.log"
@@ -2517,6 +2522,11 @@ resolve_hy2_cert_paths() {
   cert="$(run_as_root find "$DATA_DIR/caddy/certificates" \
     -path "*/$HY2_DOMAIN/${HY2_DOMAIN}.crt" \
     -type f 2>/dev/null | head -n 1 || true)"
+  if [ -z "$cert" ]; then
+    cert="$(run_as_root find "$DATA_DIR/.local/share/caddy/certificates" \
+      -path "*/$HY2_DOMAIN/${HY2_DOMAIN}.crt" \
+      -type f 2>/dev/null | head -n 1 || true)"
+  fi
   key="${cert%.crt}.key"
 
   if [ -n "$cert" ] && run_as_root test -f "$key"; then
